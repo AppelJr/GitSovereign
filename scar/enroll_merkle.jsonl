@@ -1,0 +1,1 @@
+{"seq":1,"kind":"IDENTITY_FIX","task_id":"I-015","subject":"sha256:7835551f1c5f6e6694c33ff9c79c96f7cd5e98ae67e1a806ef57dd352f72aea8","meta":{"fix":"device_id_format","device_id_len":10,"pattern":"uppercase_alphanumeric_8_32"},"ts":"2026-10-14T11:40:00Z","signed":false,"prev_hash":"0000000000000000000000000000000000000000000000000000000000000000","entry_hash":"pending"}
