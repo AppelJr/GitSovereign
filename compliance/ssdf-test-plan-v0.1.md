@@ -42,7 +42,7 @@ claimed or tested here.
 - GitHub Actions workflow: SSDF Enforcement
 - Run ID: `43292687243`
 - Commit: `e88740f40a214c8fd6be74c44ba7d5a8e8b29a9a`
-- Runtime: Node.js `v24.22.2`; Python `3.13` (runner)
+- Runtime: Node.js `v24.22.2`; Python 3 (runner; exact version not captured in the job log)
 - Watchdog unit tests: 4 passed, 0 failed
 - Evidence ledger unit tests: 11 passed, 0 failed
 - Python syntax validation: passed
