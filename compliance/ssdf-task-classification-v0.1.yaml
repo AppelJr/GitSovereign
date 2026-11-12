@@ -136,13 +136,13 @@ tasks:
     rationale: "No static-analysis tool integrated. flake8 not present in Git-Sovereign CI."
     evidence: []
   - task: PW.8.1
-    classification: NOT_RUN
-    rationale: "No executable test suite for watchdog or ledger."
-    evidence: []
+    classification: UNPROVEN
+    rationale: "Targeted watchdog and evidence-ledger unit suites now exist and passed in CI; repository-wide executable-code test coverage remains incomplete."
+    evidence: ["tests/evidence-ledger.test.js", "tests/test_ssdf_watchdog.py", "compliance/ssdf-test-plan-v0.1.md"]
   - task: PW.8.2
-    classification: NOT_RUN
-    rationale: "No test plans or documented results."
-    evidence: []
+    classification: UNPROVEN
+    rationale: "A scoped test plan and CI execution record now exist for the watchdog and evidence ledger; the full repository test lifecycle is not yet covered."
+    evidence: ["compliance/ssdf-test-plan-v0.1.md", "tests/evidence-ledger.test.js", "tests/test_ssdf_watchdog.py"]
   - task: PW.9.1
     classification: BLOCKED
     rationale: "No secure-baseline configuration document for the platform."
@@ -194,7 +194,7 @@ summary:
   PASS: 0
   FAIL: 0
   BLOCKED: 8
-  NOT_RUN: 19
+  NOT_RUN: 17
   STALE: 0
-  UNPROVEN: 15
+  UNPROVEN: 17
   total: 42
