@@ -36,6 +36,7 @@ jobs:
           fi
           printf 'HATCH=OPEN\n'
           printf 'PAYLOAD_ENTERED=true\n'
+
       - name: Checkout without external action
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,29 +48,45 @@ jobs:
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
-          git config --unset-all http.extraheader 2>/dev/null || true
-      - name: Verify workflow inventory
+          if git config --get-all http.extraheader >/dev/null 2>&1; then
+            git config --unset-all http.extraheader
+          fi
+
+      - name: Verify required workflow inventory and SHA-256
         shell: bash
         run: |
           set -Eeuo pipefail
-          required_workflows=(ci.yml ci-sovereign.yml python-ci.yml Quart.yml)
+          required_workflows=(
+            ci.yml
+            ci-sovereign.yml
+            python-ci.yml
+            Quart.yml
+            repository-watchdog.yml
+            ssdf-enforcement.yml
+          )
           for required in "${required_workflows[@]}"; do
-            test -f ".github/workflows/$required"
-            printf 'WORKFLOW_PRESENT=%s\n' "$required"
+            workflow_path=".github/workflows/${required}"
+            test -f "${workflow_path}"
+            digest="$(sha256sum "${workflow_path}" | awk '{print $1}')"
+            [[ "${digest}" =~ ^[0-9a-f]{64}$ ]]
+            printf 'WORKFLOW_PRESENT=%s\n' "${required}"
+            printf 'WORKFLOW_SHA256=%s:%s\n' "${required}" "${digest}"
           done
+
       - name: Verify local runner contracts
         shell: bash
         run: |
           set -Eeuo pipefail
-          for workflow in ci.yml ci-sovereign.yml python-ci.yml Quart.yml; do
-            if grep -Eq 'runs-on:' ".github/workflows/$workflow"; then
-              echo "runs-on contract present in $workflow"
+          for workflow in ci.yml ci-sovereign.yml python-ci.yml Quart.yml repository-watchdog.yml ssdf-enforcement.yml; do
+            if grep -Eq 'runs-on:' ".github/workflows/${workflow}"; then
+              echo "runs-on contract present in ${workflow}"
             else
-              echo "missing runs-on in $workflow" >&2
+              echo "missing runs-on in ${workflow}" >&2
               exit 1
             fi
           done
           echo 'RUNNER_CONTRACTS=PASS'
+
       - name: Final watchdog result — visible
         shell: bash
         run: |
