@@ -194,7 +194,7 @@ summary:
   PASS: 0
   FAIL: 0
   BLOCKED: 8
-  NOT_RUN: 17
+  NOT_RUN: 16
   STALE: 0
-  UNPROVEN: 17
+  UNPROVEN: 18
   total: 42
