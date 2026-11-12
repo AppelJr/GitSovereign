@@ -36,6 +36,7 @@ jobs:
           fi
           printf 'HATCH=OPEN\n'
           printf 'PAYLOAD_ENTERED=true\n'
+
       - name: Checkout without external action
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,6 +49,7 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
           git config --unset-all http.extraheader 2>/dev/null || true
+
       - name: Verify workflow inventory
         shell: bash
         run: |
@@ -57,6 +59,18 @@ jobs:
             test -f ".github/workflows/$required"
             printf 'WORKFLOW_PRESENT=%s\n' "$required"
           done
+
+      - name: Audit workflow file SHAs (visible)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          # Full SHA of each required workflow for audit trail (no bypass)
+          for wf in ci.yml ci-sovereign.yml python-ci.yml Quart.yml; do
+            path=".github/workflows/$wf"
+            sha=$(git hash-object "$path")
+            printf 'WORKFLOW_SHA=%s %s\n' "$wf" "$sha"
+          done
+
       - name: Verify local runner contracts
         shell: bash
         run: |
@@ -70,6 +84,7 @@ jobs:
             fi
           done
           echo 'RUNNER_CONTRACTS=PASS'
+
       - name: Final watchdog result — visible
         shell: bash
         run: |
