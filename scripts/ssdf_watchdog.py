@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Fail-closed SSDF policy watchdog for Git-Sovereign.
 
-Emits a SCAR-compatible JSON evidence event to stdout. This is not a durable
-SCAR ledger, does not sign records, and has no repository mutation authority.
+The watchdog evaluates repository structure and task evidence. A task cannot
+PASS merely because its status says PASS: it must name existing evidence,
+a verifier, and a valid verification timestamp. Output is a SCAR-compatible
+JSON event, not a signed or externally anchored SCAR ledger.
 """
 from __future__ import annotations
 
@@ -17,8 +19,74 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY_PATH = ROOT / ".github" / "ssdf-policy.json"
-TASK_RE = re.compile(r"^\s*- task:\s*([A-Z]{2}\.\d+\.\d+)\s*$", re.MULTILINE)
-STATUS_RE = re.compile(r"^\s+status:\s*(PASS|FAIL|BLOCKED|NOT_RUN|STALE|UNPROVEN)\s*$", re.MULTILINE)
+TASK_START_RE = re.compile(r"^\s*- task:\s*([A-Z]{2}\.\d+\.\d+)\s*$", re.MULTILINE)
+ALLOWED_STATUSES = {"PASS", "FAIL", "BLOCKED", "NOT_RUN", "STALE", "UNPROVEN"}
+
+
+def _field(block: str, name: str) -> str | None:
+    match = re.search(rf"(?m)^\s+{re.escape(name)}:\s*(.*?)\s*$", block)
+    return match.group(1).strip() if match else None
+
+
+def parse_tasks(source: str) -> list[dict]:
+    matches = list(TASK_START_RE.finditer(source))
+    tasks: list[dict] = []
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
+        block = source[match.start():end]
+        status_raw = _field(block, "status")
+        evidence_raw = _field(block, "evidence")
+        verified_by_raw = _field(block, "verified_by")
+        verified_at_raw = _field(block, "verified_at")
+        try:
+            evidence = json.loads(evidence_raw) if evidence_raw is not None else None
+        except json.JSONDecodeError:
+            evidence = None
+        tasks.append({
+            "task": match.group(1),
+            "status": status_raw,
+            "evidence": evidence,
+            "verified_by": verified_by_raw,
+            "verified_at": verified_at_raw,
+        })
+    return tasks
+
+
+def _safe_evidence_path(value: str) -> Path | None:
+    if not isinstance(value, str) or not value or "\\" in value:
+        return None
+    candidate = Path(value)
+    if candidate.is_absolute() or any(part in {"", ".", ".."} for part in candidate.parts):
+        return None
+    resolved = (ROOT / candidate).resolve()
+    try:
+        resolved.relative_to(ROOT.resolve())
+    except ValueError:
+        return None
+    return resolved if resolved.is_file() else None
+
+
+def _validate_pass_evidence(task: dict, failures: list[str]) -> None:
+    task_id = task["task"]
+    evidence = task["evidence"]
+    if not isinstance(evidence, list) or not evidence:
+        failures.append(f"TASK_PASS_EVIDENCE_EMPTY:{task_id}")
+    else:
+        for item in evidence:
+            if _safe_evidence_path(item) is None:
+                failures.append(f"TASK_PASS_EVIDENCE_INVALID:{task_id}:{item}")
+    verifier = task["verified_by"]
+    if not verifier or verifier in {"null", "~", "''", '""'}:
+        failures.append(f"TASK_PASS_VERIFIER_MISSING:{task_id}")
+    timestamp = task["verified_at"]
+    if not timestamp or timestamp in {"null", "~", "''", '""'}:
+        failures.append(f"TASK_PASS_TIMESTAMP_MISSING:{task_id}")
+    else:
+        normalized = timestamp.strip('"\'')
+        try:
+            datetime.fromisoformat(normalized.replace("Z", "+00:00"))
+        except ValueError:
+            failures.append(f"TASK_PASS_TIMESTAMP_INVALID:{task_id}")
 
 
 def main() -> int:
@@ -28,20 +96,36 @@ def main() -> int:
         print("SSDF_POLICY=FAIL missing policy file", file=sys.stderr)
         return 2
 
-    policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
+    try:
+        policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"SSDF_POLICY=FAIL invalid policy file: {error}", file=sys.stderr)
+        return 2
+
     version = policy.get("policy_version")
     if not isinstance(version, str) or not version:
         failures.append("POLICY_VERSION_MISSING")
 
-    head = subprocess.check_output(
-        ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
-    ).strip()
+    try:
+        head = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True, stderr=subprocess.PIPE
+        ).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError) as error:
+        print(f"SSDF_POLICY=FAIL git revision unavailable: {error}", file=sys.stderr)
+        return 2
     if not re.fullmatch(r"[0-9a-f]{40}", head):
         failures.append("FULL_COMMIT_SHA_INVALID")
 
     workflow_dir = ROOT / ".github" / "workflows"
     workflow_hashes: dict[str, str] = {}
-    for relative in policy.get("required_workflows", []):
+    required_workflows = policy.get("required_workflows", [])
+    if not isinstance(required_workflows, list) or not required_workflows:
+        failures.append("REQUIRED_WORKFLOW_POLICY_INVALID")
+        required_workflows = []
+    for relative in required_workflows:
+        if not isinstance(relative, str) or not relative.startswith(".github/workflows/") or ".." in Path(relative).parts:
+            failures.append(f"REQUIRED_WORKFLOW_PATH_UNSAFE:{relative}")
+            continue
         path = ROOT / relative
         if not path.is_file():
             failures.append("REQUIRED_WORKFLOW_MISSING:" + relative)
@@ -64,31 +148,39 @@ def main() -> int:
     else:
         failures.append("WORKFLOW_DIRECTORY_MISSING")
 
-    mapping_path = ROOT / policy["mapping_path"]
-    checklist_path = ROOT / policy["checklist_path"]
+    try:
+        mapping_path = ROOT / policy["mapping_path"]
+        checklist_path = ROOT / policy["checklist_path"]
+    except (KeyError, TypeError):
+        failures.append("POLICY_COMPLIANCE_PATHS_INVALID")
+        mapping_path = ROOT / "__missing_mapping__"
+        checklist_path = ROOT / "__missing_checklist__"
+
     for label, path in (("mapping", mapping_path), ("checklist", checklist_path)):
         if not path.is_file():
             failures.append(label.upper() + "_FILE_MISSING")
         else:
             checks.append({"check": label + "_present_sha256", "status": "PASS", "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
 
-    task_ids: list[str] = []
-    task_statuses: list[str] = []
+    tasks: list[dict] = []
     if checklist_path.is_file():
-        source = checklist_path.read_text(encoding="utf-8")
-        task_ids = TASK_RE.findall(source)
-        task_statuses = STATUS_RE.findall(source)
+        tasks = parse_tasks(checklist_path.read_text(encoding="utf-8"))
         expected = int(policy.get("required_task_count", 42))
+        task_ids = [task["task"] for task in tasks]
         if len(task_ids) != expected or len(set(task_ids)) != expected:
             failures.append(f"TASK_CHECKLIST_COUNT_INVALID:{len(task_ids)}_expected_{expected}")
-        if len(task_statuses) != expected:
-            failures.append(f"TASK_STATUS_COUNT_INVALID:{len(task_statuses)}_expected_{expected}")
-        for i, status in enumerate(task_statuses):
+        for task in tasks:
+            task_id = task["task"]
+            status = task["status"]
+            if status not in ALLOWED_STATUSES:
+                failures.append(f"TASK_STATUS_INVALID:{task_id}:{status}")
+                continue
             if status != "PASS":
-                task = task_ids[i] if i < len(task_ids) else f"index-{i}"
-                failures.append(f"TASK_NOT_PASS:{task}:{status}")
+                failures.append(f"TASK_NOT_PASS:{task_id}:{status}")
+            else:
+                _validate_pass_evidence(task, failures)
 
-    structural_failures = [f for f in failures if not f.startswith("TASK_NOT_PASS:")]
+    structural_failures = [failure for failure in failures if not failure.startswith("TASK_NOT_PASS:")]
     result = "FAIL" if structural_failures else ("BLOCKED" if failures else "PASS")
     event = {
         "schema": "scar-compatible-event/v1",

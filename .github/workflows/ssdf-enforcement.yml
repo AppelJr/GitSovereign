@@ -42,6 +42,20 @@ jobs:
           set -Eeuo pipefail
           python3 -m py_compile scripts/ssdf_watchdog.py
 
+      - name: Run SSDF watchdog unit tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Run evidence ledger security tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --version
+          node --check backend/evidence/ledger.js
+          node --test tests/evidence-ledger.test.js
+
       - name: Execute SSDF policy watchdog
         shell: bash
         run: |
