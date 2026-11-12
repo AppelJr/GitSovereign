@@ -1,0 +1,49 @@
+name: SSDF Enforcement
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main", "agent/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ssdf-enforcement-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ssdf-enforcement:
+    name: SSDF Enforcement (fail-closed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Native Git checkout of exact full SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "${GITHUB_SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "INVALID_FULL_SHA" >&2; exit 1; }
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          echo "CHECKOUT_MODE=native-git"
+          echo "FULL_SHA=${GITHUB_SHA}"
+
+      - name: Validate watchdog syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile scripts/ssdf_watchdog.py
+
+      - name: Execute SSDF policy watchdog
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 scripts/ssdf_watchdog.py
