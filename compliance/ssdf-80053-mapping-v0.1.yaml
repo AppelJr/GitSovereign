@@ -1,0 +1,53 @@
+# SSDF 1.1 -> NIST SP 800-53 Rev. 5 (incl. 5.2.0)
+# Git-Sovereign enforcement mapping v0.1.0-DRAFT
+# Mapping coverage describes control alignment only; it is NOT implementation evidence.
+# Every task implementation_status begins NOT_RUN and requires independent evidence.
+policy_version: "0.1.0-DRAFT"
+ssdf_version: "1.1"
+nist_80053_version: "Rev.5 (incl. 5.2.0)"
+mapping_authority: "Indicative/dominant mapping supplied for this rollout; not an authoritative clause-by-clause crosswalk."
+status_values: [COVERED, PARTIAL, GAP, NOT_APPLICABLE]
+implementation_status_values: [PASS, FAIL, BLOCKED, NOT_RUN, STALE, UNPROVEN]
+mappings:
+  - {task: PO.1.1, title: "Identify and document security requirements for development infrastructures and processes", controls: [SA-1, SA-8, SA-15, SR-3], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["versioned requirements artifact", "SCAR record"], verification: "Presence + SHA of requirements file + last review timestamp"}
+  - {task: PO.1.2, title: "Identify and document security requirements for organization-developed software", controls: [SA-8, SA-15, SR-3], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["software security requirements", "change history"], verification: "Requirements present and current"}
+  - {task: PO.1.3, title: "Communicate requirements to third parties", controls: [SA-4, SA-9, SR-3, SR-4], coverage: PARTIAL, implementation_status: NOT_RUN, evidence: ["acquisition records", "attestation", "owner-approved exception"], verification: "Third-party component list + compliance attestation or explicit exception"}
+  - {task: PO.2.1, title: "Create and maintain SDLC roles and responsibilities", controls: [SA-3, PM-13], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["role matrix"], verification: "Role matrix present and reviewed"}
+  - {task: PO.2.2, title: "Provide role-based training", controls: [AT-2, AT-3], coverage: PARTIAL, implementation_status: NOT_RUN, evidence: ["training records"], verification: "Training completion status current"}
+  - {task: PO.2.3, title: "Obtain upper management / owner commitment", controls: [SA-2, PM-1], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["owner authorization record"], verification: "Signed / recorded owner commitment"}
+  - {task: PO.3.1, title: "Specify toolchain composition", controls: [SA-15, CM-2], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["toolchain manifest"], verification: "Declared tools + integration method"}
+  - {task: PO.3.2, title: "Deploy and maintain tools securely", controls: [CM-6, SI-7], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["integrity checks", "operational logs"], verification: "Tool integrity verified"}
+  - {task: PO.3.3, title: "Configure tools to generate artifacts", controls: [AU-2, AU-3, SA-15], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["generated artifacts"], verification: "Artifacts produced and retained"}
+  - {task: PO.4.1, title: "Define criteria for software security checks", controls: [CA-2, CA-7, SA-11], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["criteria definition"], verification: "Criteria document present"}
+  - {task: PO.4.2, title: "Gather and safeguard information supporting criteria", controls: [AU-9, SI-12], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["collected evidence", "access controls"], verification: "Evidence safeguarded"}
+  - {task: PO.5.1, title: "Separate and protect development environments", controls: [CM-2, SC-7, SA-3], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["environment isolation"], verification: "Separation verified"}
+  - {task: PO.5.2, title: "Secure and harden developer endpoints", controls: [CM-6, SI-3, AC-3], coverage: PARTIAL, implementation_status: NOT_RUN, evidence: ["endpoint compliance"], verification: "Endpoint hardening status"}
+  - {task: PS.1.1, title: "Store all forms of code under least privilege", controls: [SA-10, CM-5, AC-3, AC-6], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["access control config", "audit logs"], verification: "Least-privilege enforcement active"}
+  - {task: PS.2.1, title: "Provide software integrity verification information", controls: [SA-8, SR-3, SR-4, SI-7], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["cryptographic hashes / signatures"], verification: "Integrity info produced and available"}
+  - {task: PS.3.1, title: "Securely archive each software release", controls: [SA-10, CM-3], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["archive record", "retention policy"], verification: "Archive present with required data"}
+  - {task: PS.3.2, title: "Collect and safeguard provenance data", controls: [SR-3, SR-4, SA-10], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["provenance / SBOM record"], verification: "Provenance data complete"}
+  - {task: PW.1.1, title: "Use risk modeling", controls: [SA-8, SA-11, SA-15, RA-3], coverage: PARTIAL, implementation_status: NOT_RUN, evidence: ["threat model / risk model"], verification: "Risk model present for in-scope designs"}
+  - {task: PW.1.2, title: "Track security requirements, risks, and design decisions", controls: [SA-8, SA-15], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["design decision log"], verification: "Tracking active"}
+  - {task: PW.1.3, title: "Prefer standardized security features", controls: [SA-8], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["design review"], verification: "Review record"}
+  - {task: PW.2.1, title: "Qualified design review", controls: [SA-11, SA-15, CA-2], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["review record", "reviewer identity"], verification: "Qualified review completed"}
+  - {task: PW.4.1, title: "Acquire well-secured third-party components", controls: [SA-4, SA-9, SR-3], coverage: PARTIAL, implementation_status: NOT_RUN, evidence: ["component inventory"], verification: "Inventory + source verification"}
+  - {task: PW.4.2, title: "Create well-secured internal components", controls: [SA-8, SA-15], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["internal component records"], verification: "Creation process followed"}
+  - {task: PW.4.4, title: "Verify components comply with security requirements", controls: [SA-11, SR-3, SR-4], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["verification results"], verification: "Verification passed or exception recorded"}
+  - {task: PW.5.1, title: "Adhere to secure coding practices", controls: [SA-8, SA-15, SI-10], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["coding standard", "review evidence"], verification: "Standard applied"}
+  - {task: PW.6.1, title: "Use tools that improve executable security", controls: [SA-15, SI-7], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["build tool configuration"], verification: "Approved tools in use"}
+  - {task: PW.6.2, title: "Configure compiler/build tools securely", controls: [CM-6, SA-15], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["approved configurations"], verification: "Configurations enforced"}
+  - {task: PW.7.1, title: "Review human-readable code", controls: [SA-11, RA-5], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["code review records"], verification: "Reviews performed"}
+  - {task: PW.7.2, title: "Perform automated code analysis", controls: [SA-11, SI-2], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["analysis reports"], verification: "Automated analysis run"}
+  - {task: PW.8.1, title: "Test executable code", controls: [SA-11, CA-2], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["test plans", "results"], verification: "Tests executed"}
+  - {task: PW.8.2, title: "Scope, design, perform, and document tests", controls: [SA-11, RA-5, SI-2], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["documented test results"], verification: "Full test cycle recorded"}
+  - {task: PW.9.1, title: "Define secure baseline configuration", controls: [CM-6, CM-7], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["baseline definition"], verification: "Baseline documented"}
+  - {task: PW.9.2, title: "Implement secure defaults", controls: [CM-6, SA-8], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["default configuration enforcement"], verification: "Defaults applied"}
+  - {task: RV.1.1, title: "Gather vulnerability information", controls: [SI-2, RA-5, IR-5], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["vulnerability feeds / sources"], verification: "Sources active"}
+  - {task: RV.1.2, title: "Review/analyze code and design for vulnerabilities", controls: [SA-11, RA-5, SI-2], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["analysis reports"], verification: "Analysis performed"}
+  - {task: RV.1.3, title: "Implement vulnerability disclosure and remediation policy", controls: [IR-4, IR-6, SI-2], coverage: PARTIAL, implementation_status: NOT_RUN, evidence: ["policy + process"], verification: "Policy present and roles assigned"}
+  - {task: RV.2.1, title: "Analyze vulnerability risk", controls: [RA-3, SI-2], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["risk assessment"], verification: "Risk determined"}
+  - {task: RV.2.2, title: "Plan and implement risk responses", controls: [SI-2, IR-4], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["remediation records"], verification: "Response executed or accepted risk recorded"}
+  - {task: RV.3.1, title: "Determine root causes", controls: [SI-2, SA-15], coverage: COVERED, implementation_status: NOT_RUN, evidence: ["root-cause reports"], verification: "Root cause identified"}
+  - {task: RV.3.2, title: "Identify systemic weaknesses", controls: [CA-7, SA-15], coverage: PARTIAL, implementation_status: NOT_RUN, evidence: ["trend analysis"], verification: "Systemic analysis performed"}
+  - {task: RV.3.3, title: "Eradicate classes of vulnerabilities", controls: [SI-2, SA-11], coverage: PARTIAL, implementation_status: NOT_RUN, evidence: ["corrective actions"], verification: "Class-level remediation"}
+  - {task: RV.3.4, title: "Review SDLC for root causes", controls: [SA-15, CA-7], coverage: PARTIAL, implementation_status: NOT_RUN, evidence: ["SDLC review records"], verification: "SDLC process review completed"}
