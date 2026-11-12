@@ -1,0 +1,44 @@
+name: CI — Sovereign Device Validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    name: Sovereign Device Validation (self-hosted / linux arm64)
+    runs-on: [self-hosted, linux arm64]
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact revision (full SHA)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -n "${GITHUB_SHA:-}"
+          git fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach "${GITHUB_SHA}"
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+
+      - name: Diagnose runner and labels
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "${GITHUB_ACTIONS:-}" = "true"
+          test -n "${GITHUB_SHA:-}"
+          echo "RUNNER_LABELS_REQUIRED=self-hosted,linux arm64"
+          echo "RUNNER=${RUNNER_NAME}/${RUNNER_OS}/${RUNNER_ARCH}"
+          echo "COMMIT=${GITHUB_SHA}"
+          echo "COMMIT_SHA_LENGTH=${#GITHUB_SHA}"
+
+      - name: Verify Python runtime
+        run: python3 --version
+
+      - name: Presence gate for sovereign contracts
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -f docs/PARALLEL12_ADAPTER_CONTRACT.md
+          test -f README.md
+          echo "SOVEREIGN_CONTRACTS=PRESENT"
