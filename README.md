@@ -1,0 +1,97 @@
+# Git-Sovereign
+
+Governed repository-operation adapter for the Parallel-12 sovereign stack.
+
+Git-Sovereign is **not** an authorization authority. It never decides who may act. It executes narrow, pre-authorized Git operations and returns structured evidence. All authority flows through the chain above it. All proof flows through the chain below it.
+
+## The Stack
+
+```
+Genesis ──────── emits immutable TaskEnvelopes
+   │
+GateOne ──────── verifies requester + capability
+   │
+Sovereignty-AI-Gate ─ issues task-bound authorization decision
+   │
+Risk Engine ──── evaluates operation scope + runtime conditions
+   │
+Git-Sovereign ── receives narrow operation request + verified
+   │               authorization receipt + evidence references
+   │               returns structured result + commit/tree identifiers
+   │
+SCAR ─────────── records request, decision, repository identity,
+                   result, and evidence references
+```
+
+## Required Call Path
+
+1. **Genesis** supplies an immutable task envelope and target repository identity.
+2. **GateOne** verifies the authenticated requester and capability.
+3. **Sovereignty-AI-Gate** issues the task-bound authorization decision.
+4. **Risk Engine** evaluates operation scope and runtime conditions.
+5. **Git-Sovereign** receives a narrow operation request plus the verified authorization receipt and evidence references.
+6. **Git-Sovereign** returns a structured result and commit/tree identifiers.
+7. **SCAR** records the request, decision, repository identity, result, and evidence.
+
+The model router must never invoke Git-Sovereign directly. Every call enters through Genesis.
+
+## Default Deny
+
+- Read-only inspection is the default capability.
+- Branch creation requires an explicit repository-scoped capability.
+- File writes require path allowlists and explicit approval.
+- Push, merge, deletion, deployment, force update, and protected-branch mutation are separate capabilities and require a separate human approval.
+- No token or credential is written to SCAR.
+- Missing receipt, stale policy epoch, mismatched repository, or unknown operation returns **DENY**.
+
+## Repository Layout
+
+```
+Git-Sovereign/
+├── README.md                          ← this file
+├── docs/
+│   ├── PARALLEL12_ADAPTER_CONTRACT.md ← the integration contract
+│   └── FIX_DEVICE_ID_FORMAT.md
+├── integration/
+│   └── sovereignty-pipes/             ← ten-pipe shared integration contract
+│       ├── README.md
+│       └── company-pipes.json
+├── provenance/
+│   ├── license-integrity.json
+│   └── ownership-manifest.json
+├── scar/
+│   └── enroll_merkle.jsonl            ← SCAR enrollment seed
+├── LICENSES/
+│   └── SOVEREIGNTY-LICENSE-2.2.2.md   ← draft license candidate
+├── All GitSovereign projects skeleton .zip
+└── GitSovereign-updated.zip
+```
+
+## Implementation Status
+
+**BLOCKED.**
+
+The repository root currently contains documentation and SCAR artifacts but no reviewable source adapter API. This branch records the integration contract without inventing a new executable Git implementation. The adapter remains BLOCKED until the source module and tests are restored or identified.
+
+A contract that pretends to be implemented is worse than one that admits the source is missing. BLOCKED forces the restore before anyone routes through it.
+
+## Branches
+
+| Branch | Purpose |
+| --- | --- |
+| `main` | Contract + provenance + SCAR seed |
+| `integration/parallel-12` | Parallel-12 adapter contract definition |
+| `agent/license-2.2.2-rollout` | Sovereignty License 2.2.2 staging |
+| `agent/sovereignty-pipe-integration` | Company pipe integration boundaries |
+
+## License
+
+Sovereignty License 2.2.2 (draft candidate — see `LICENSES/SOVEREIGNTY-LICENSE-2.2.2.md`).
+
+## Provenance
+
+- Ownership manifest: `provenance/ownership-manifest.json`
+- License integrity record: `provenance/license-integrity.json`
+- SCAR enrollment: `scar/enroll_merkle.jsonl`
+
+No credentials. No tokens. No silent uploads. Authority is explicit, evidence is append-only, and the default answer is no.
