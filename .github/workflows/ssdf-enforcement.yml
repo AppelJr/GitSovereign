@@ -57,6 +57,8 @@ jobs:
           node --test tests/evidence-ledger.test.js
 
       - name: Execute SSDF policy watchdog
+        env:
+          SSDF_APPROVED_BASELINE_SHA256: ${{ vars.SSDF_APPROVED_BASELINE_SHA256 }}
         shell: bash
         run: |
           set -Eeuo pipefail
