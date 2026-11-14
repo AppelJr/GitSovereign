@@ -163,8 +163,12 @@ class EvaluationTests(unittest.TestCase):
             f"tasks:\n  - task: PO.1.1\n    status: {status}\n"
             "    evidence: []\n    verified_by: null\n    verified_at: null\n"
         )
+        counts = {name: int(status == name) for name in WATCHDOG.STATUSES}
+        summary = "\nsummary:\n" + "".join(
+            f"  {name}: {counts[name]}\n" for name in ("PASS", "FAIL", "BLOCKED", "NOT_RUN", "STALE", "UNPROVEN")
+        ) + "  total: 1\n"
         (root / "compliance" / "classification.yaml").write_text(
-            f"tasks:\n  - task: PO.1.1\n    classification: {status}\n"
+            f"tasks:\n  - task: PO.1.1\n    classification: {status}\n" + summary
         )
         (root / "compliance" / "mapping.yaml").write_text(
             "mappings:\n  - {task: PO.1.1, implementation_status: NOT_RUN}\n"
@@ -246,7 +250,7 @@ class RepositoryAuditTests(unittest.TestCase):
     def test_classification_summary_drift_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "classification.yaml"
-            path.write_text("summary:\\n  PASS: 1\\n  FAIL: 0\\n  BLOCKED: 0\\n  NOT_RUN: 0\\n  STALE: 0\\n  UNPROVEN: 0\\n  total: 1\\n")
+            path.write_text("summary:\n  PASS: 1\n  FAIL: 0\n  BLOCKED: 0\n  NOT_RUN: 0\n  STALE: 0\n  UNPROVEN: 0\n  total: 1\n")
             failures = []
             WATCHDOG._validate_classification_summary(
                 path, {"PO.1.1": {"status": "UNPROVEN"}}, failures
