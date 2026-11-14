@@ -21,11 +21,11 @@
 7. Keep pending baseline BLOCKED even if pinned.
 8. Treat external pin mismatch as FAIL.
 9. Verify explicit task FAIL returns exit 1.
-10. Verify UNPROVEN plus pending baseline returns BLOCKED / exit 2.
+8. Verify UNPROVEN plus pending baseline returns BLOCKED / exit 2.
 
 ## Local candidate execution
 
-Python compilation passed and ten unit tests passed for the candidate implementation. These are local results, not GitHub Actions results. Branch CI must execute before review completion.
+The branch contains eight regression tests. Exact committed-branch execution has not been independently observed in this session; treat CI validation as NOT RUN until GitHub Actions reports a run and result. Prior local candidate results do not substitute for testing these exact committed bytes.
 
 ## Owner action
 
