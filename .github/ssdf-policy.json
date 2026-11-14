@@ -1,9 +1,12 @@
 {
-  "policy_version": "0.1.0-DRAFT",
+  "policy_version": "0.2.0-DRAFT",
   "ssdf_version": "1.1",
   "nist_80053_version": "Rev.5 (incl. 5.2.0)",
   "mapping_path": "compliance/ssdf-80053-mapping-v0.1.yaml",
   "checklist_path": "compliance/ssdf-42-task-checklist-v0.1.yaml",
+  "classification_path": "compliance/ssdf-task-classification-v0.1.yaml",
+  "baseline_path": "compliance/ssdf-sha-baseline-v0.1.json",
+  "baseline_approval_env": "SSDF_APPROVED_BASELINE_SHA256",
   "required_task_count": 42,
   "required_workflows": [
     ".github/workflows/ci.yml",
@@ -19,11 +22,14 @@
   "checkout_mode": "native-git",
   "default_decision": "DENY",
   "initial_implementation_status": "NOT_RUN",
-  "scope": ["Git-Sovereign"],
+  "scope": [
+    "Git-Sovereign"
+  ],
   "out_of_scope_repositories": "Remain default-deny until explicitly onboarded.",
   "evidence": {
-    "format": "SCAR-compatible JSON event",
-    "durability": "CI log only until an independently verified SCAR persistence adapter is connected",
+    "format": "SCAR-compatible JSON event; PASS records require path and SHA-256",
+    "durability": "CI log only until independently verified SCAR persistence adapter is connected",
     "credentials_allowed": false
-  }
+  },
+  "baseline_trust": "Require OWNER_APPROVED record and exact baseline digest in protected Actions repository variable SSDF_APPROVED_BASELINE_SHA256."
 }
