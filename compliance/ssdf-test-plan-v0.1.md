@@ -1,59 +1,32 @@
-# SSDF v0.1 targeted security test plan
+# SSDF v0.2 watchdog test plan
 
-## Scope
+## v0.2 enforcement scope
 
-This plan covers the two executable components changed in remediation commit
-`e88740f40a214c8fd6be74c44ba7d5a8e8b29a9a`:
+- Explicit task FAIL produces overall FAIL (exit 1).
+- BLOCKED, NOT_RUN, STALE, and UNPROVEN remain BLOCKED (exit 2) unless a higher-severity failure exists.
+- Checklist, classification, and NIST mapping task-ID sets must match; checklist and classification statuses must agree. Mapping implementation status remains distinct from mapping coverage.
+- PASS requires evidence records with repository-relative path and SHA-256 digest, a verifier, and a timezone-aware ISO-8601 timestamp.
+- Calculated workflow/artifact hashes are not called verified until compared with the owner-approved baseline.
+- Baseline approval requires OWNER_APPROVED metadata and an exact digest in protected Actions repository variable SSDF_APPROVED_BASELINE_SHA256. Missing approval is BLOCKED; pin mismatch or content drift is FAIL.
+- Event hashing remains unkeyed SHA-256, not a signature or durable external SCAR anchor.
 
-- `backend/evidence/ledger.js`: canonical JSON, SHA-256 chaining, append validation,
-  private file permissions, lock handling, tamper detection, and incomplete-record rejection.
-- `scripts/ssdf_watchdog.py`: task parsing, PASS evidence requirements, path traversal
-  rejection, and verification timestamp validation.
+## Regression coverage
 
-This is not a repository-wide security test plan. The Git-Sovereign adapter remains
-explicitly BLOCKED in the repository documentation; no adapter implementation is
-claimed or tested here.
+1. Parse task fields and hashed evidence.
+2. Require timezone-aware timestamps.
+3. Validate evidence path containment and content hash.
+4. Reject unhashed legacy evidence for PASS.
+5. Parse inline NIST mapping records.
+6. Detect task-ID and classification-status divergence.
+7. Keep pending baseline BLOCKED even if pinned.
+8. Treat external pin mismatch as FAIL.
+9. Verify explicit task FAIL returns exit 1.
+10. Verify UNPROVEN plus pending baseline returns BLOCKED / exit 2.
 
-## Test cases
+## Local candidate execution
 
-### Evidence ledger
+Python compilation passed and ten unit tests passed for the candidate implementation. These are local results, not GitHub Actions results. Branch CI must execute before review completion.
 
-1. Canonical JSON recursively sorts object keys.
-2. Reject unsupported and circular JSON values.
-3. Create a private ledger and append a hash-chained event.
-4. Append subsequent events with sequence and previous-hash linkage.
-5. Reject caller overrides of reserved chain fields.
-6. Detect tampered record content and refuse subsequent append.
-7. Detect broken previous-hash linkage.
-8. Reject incomplete trailing records.
-9. Reject symlink ledger paths.
-10. Return newest records first and validate the chain.
-11. Refuse append when a lock already exists.
+## Owner action
 
-### SSDF watchdog
-
-1. Parse task ID, status, evidence, verifier, and timestamp fields.
-2. Reject PASS without evidence, verifier, and timestamp.
-3. Reject path traversal and missing evidence references.
-4. Reject malformed verification timestamps.
-
-## Execution record
-
-- GitHub Actions workflow: SSDF Enforcement
-- Run ID: `43292687243`
-- Commit: `e88740f40a214c8fd6be74c44ba7d5a8e8b29a9a`
-- Runtime: Node.js `v24.22.2`; Python 3 (runner; exact version not captured in the job log)
-- Watchdog unit tests: 4 passed, 0 failed
-- Evidence ledger unit tests: 11 passed, 0 failed
-- Python syntax validation: passed
-- Node.js syntax validation: passed
-
-## Result and limitations
-
-The targeted tests passed. The final SSDF enforcement evaluation returned
-`BLOCKED` because all 42 checklist tasks remain non-PASS. This is intentional:
-the tests validate the two targeted components but do not establish organization-wide
-SSDF implementation, owner authorization, third-party attestations, endpoint hardening,
-vulnerability response operations, or full adapter implementation.
-
-No task is promoted to PASS by this test plan. The checklist remains fail-closed.
+The baseline remains CI_OBSERVED_PENDING_OWNER_APPROVAL. Do not configure the repository variable until the owner reviews and approves the expected hashes. The variable is an integrity pin, not a secret or credential.
