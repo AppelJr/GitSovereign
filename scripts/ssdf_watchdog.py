@@ -182,16 +182,16 @@ def _validate_registries(checklist: dict, classification: dict, mapping: dict,
 def _validate_classification_summary(path: Path, checklist: dict, failures: list[str]) -> None:
     """Reject a stale or hand-edited summary that disagrees with task records."""
     source = path.read_text(encoding="utf-8")
-    match = re.search(r"(?ms)^summary:\\s*\\n(?P<body>(?:^[ \\t]+[^\\n]*\\n?)*)", source)
+    match = re.search(r"(?ms)^summary:\s*\n(?P<body>(?:^[ \t]+[^\n]*\n?)*)", source)
     if not match:
         failures.append("CLASSIFICATION_SUMMARY_MISSING")
         return
     reported = {}
     for line in match.group("body").splitlines():
-        item = re.fullmatch(r"\\s+(PASS|FAIL|BLOCKED|NOT_RUN|STALE|UNPROVEN):\\s*(\\d+)\\s*", line)
+        item = re.fullmatch(r"\s+(PASS|FAIL|BLOCKED|NOT_RUN|STALE|UNPROVEN):\s*(\d+)\s*", line)
         if item:
             reported[item.group(1)] = int(item.group(2))
-        elif re.fullmatch(r"\\s+total:\\s*\\d+\\s*", line):
+        elif re.fullmatch(r"\s+total:\s*\d+\s*", line):
             reported["total"] = int(line.split(":", 1)[1].strip())
     actual = Counter(record.get("status") for record in checklist.values())
     for status in STATUSES:
