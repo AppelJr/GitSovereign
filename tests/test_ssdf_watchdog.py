@@ -219,5 +219,63 @@ class EvaluationTests(unittest.TestCase):
             temp.cleanup()
 
 
+
+
+class RepositoryAuditTests(unittest.TestCase):
+    def test_live_42_task_registries_and_summary_are_consistent(self):
+        root = SCRIPT.resolve().parents[1]
+        failures = []
+        checklist = WATCHDOG._records(
+            root / "compliance/ssdf-42-task-checklist-v0.1.yaml", "CHECKLIST", "status", failures
+        )
+        classification = WATCHDOG._records(
+            root / "compliance/ssdf-task-classification-v0.1.yaml", "CLASSIFICATION", "classification", failures
+        )
+        mapping = WATCHDOG._records(
+            root / "compliance/ssdf-80053-mapping-v0.1.yaml", "MAPPING", "implementation_status", failures
+        )
+        self.assertEqual(len(checklist), 42)
+        self.assertEqual(set(checklist), set(classification))
+        self.assertEqual(set(checklist), set(mapping))
+        self.assertTrue(all(checklist[key]["status"] == classification[key]["status"] for key in checklist))
+        WATCHDOG._validate_classification_summary(
+            root / "compliance/ssdf-task-classification-v0.1.yaml", checklist, failures
+        )
+        self.assertEqual(failures, [])
+
+    def test_classification_summary_drift_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "classification.yaml"
+            path.write_text("summary:\\n  PASS: 1\\n  FAIL: 0\\n  BLOCKED: 0\\n  NOT_RUN: 0\\n  STALE: 0\\n  UNPROVEN: 0\\n  total: 1\\n")
+            failures = []
+            WATCHDOG._validate_classification_summary(
+                path, {"PO.1.1": {"status": "UNPROVEN"}}, failures
+            )
+            self.assertIn("CLASSIFICATION_SUMMARY_COUNT_MISMATCH:PASS", failures)
+            self.assertIn("CLASSIFICATION_SUMMARY_COUNT_MISMATCH:UNPROVEN", failures)
+
+    def test_policy_path_rejects_symlink_components(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "real"
+            target.mkdir()
+            (target / "policy.json").write_text("{}")
+            (root / "alias").symlink_to(target, target_is_directory=True)
+            self.assertIsNone(WATCHDOG._validate_policy_path("alias/policy.json", root))
+
+    def test_malformed_workflow_inventory_fails_closed_without_exception(self):
+        temp, root = EvaluationTests()._fixture("UNPROVEN")
+        try:
+            policy_path = root / ".github" / "ssdf-policy.json"
+            policy = json.loads(policy_path.read_text())
+            policy["required_workflows"] = [{}]
+            policy_path.write_text(json.dumps(policy))
+            event, code = WATCHDOG.evaluate(root)
+            self.assertEqual((event["result"], code), ("FAIL", 1))
+            self.assertIn("REQUIRED_WORKFLOW_POLICY_INVALID", event["failures"])
+        finally:
+            temp.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
