@@ -37,7 +37,7 @@ The watchdog suite covers:
 14. Live repository checklist/classification/mapping inventories contain the same 42 task IDs.
 15. Classification summary count drift is rejected.
 16. Policy path symlink components are rejected.
-17. Malformed workflow inventories fail closed without raising an unhandled exception.
+18. Malformed workflow inventories fail closed without raising an unhandled exception.
 
 The CI run on commit `a56b76cfdd8c1721756129d764bad97dc25fcf91` executed the
 first 14 tests successfully. The expanded tests and latest code changes require
