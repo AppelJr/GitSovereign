@@ -1,215 +1,203 @@
 #!/usr/bin/env python3
-"""Fail-closed SSDF policy watchdog for Git-Sovereign.
-
-The watchdog evaluates repository structure and task evidence. A task cannot
-PASS merely because its status says PASS: it must name existing evidence,
-a verifier, and a valid verification timestamp. Output is a SCAR-compatible
-JSON event, not a signed or externally anchored SCAR ledger.
+"""Fail-closed SSDF watchdog v0.2. Hashes detect drift, not signatures.
+Baseline PASS requires OWNER_APPROVED metadata and an external protected
+Actions repository variable pinning the exact baseline-file SHA-256.
+The event is SCAR-compatible JSON, not a signed/durable SCAR ledger.
 """
 from __future__ import annotations
-
-import hashlib
-import json
-import os
-import re
-import subprocess
-import sys
-from datetime import datetime, timezone
+import hashlib, json, os, re, subprocess, sys
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY_PATH = ROOT / ".github" / "ssdf-policy.json"
-TASK_START_RE = re.compile(r"^\s*- task:\s*([A-Z]{2}\.\d+\.\d+)\s*$", re.MULTILINE)
-ALLOWED_STATUSES = {"PASS", "FAIL", "BLOCKED", "NOT_RUN", "STALE", "UNPROVEN"}
+TASK_RE = re.compile(r"^\\s*- task:\\s*([A-Z]{2}\\.\\d+\\.\\d+)\\s*$", re.M)
+MAP_RE = re.compile(r"\\{\\s*task:\\s*([A-Z]{2}\\.\\d+\\.\\d+).*?implementation_status:\\s*([A-Z_]+)")
+STATUSES = {"PASS","FAIL","BLOCKED","NOT_RUN","STALE","UNPROVEN"}
+HEX = re.compile(r"^[0-9a-f]{64}$")
 
+def scalar(v):
+    if v is None: return None
+    v=v.strip()
+    return v[1:-1] if len(v)>=2 and v[0]==v[-1] and v[0] in "\\\"'" else v
 
-def _field(block: str, name: str) -> str | None:
-    match = re.search(rf"(?m)^\s+{re.escape(name)}:\s*(.*?)\s*$", block)
-    return match.group(1).strip() if match else None
+def field(block, name):
+    m=re.search(rf"(?m)^\\s+{re.escape(name)}:\\s*(.*?)\\s*$",block)
+    return scalar(m.group(1)) if m else None
 
+def parse_tasks(source, status_field="status"):
+    matches=list(TASK_RE.finditer(source)); out=[]
+    for i,m in enumerate(matches):
+        block=source[m.start():matches[i+1].start() if i+1<len(matches) else len(source)]
+        raw=field(block,"evidence")
+        try: evidence=json.loads(raw) if raw is not None else None
+        except json.JSONDecodeError: evidence=None
+        out.append({"task":m.group(1),"status":field(block,status_field),"evidence":evidence,
+                    "verified_by":field(block,"verified_by"),"verified_at":field(block,"verified_at")})
+    return out
 
-def parse_tasks(source: str) -> list[dict]:
-    matches = list(TASK_START_RE.finditer(source))
-    tasks: list[dict] = []
-    for index, match in enumerate(matches):
-        end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
-        block = source[match.start():end]
-        status_raw = _field(block, "status")
-        evidence_raw = _field(block, "evidence")
-        verified_by_raw = _field(block, "verified_by")
-        verified_at_raw = _field(block, "verified_at")
-        try:
-            evidence = json.loads(evidence_raw) if evidence_raw is not None else None
-        except json.JSONDecodeError:
-            evidence = None
-        tasks.append({
-            "task": match.group(1),
-            "status": status_raw,
-            "evidence": evidence,
-            "verified_by": verified_by_raw,
-            "verified_at": verified_at_raw,
-        })
-    return tasks
+def aware_timestamp(v):
+    if not isinstance(v,str) or not v.strip(): return False
+    try: dt=datetime.fromisoformat(v.strip().replace("Z","+00:00"))
+    except ValueError: return False
+    return dt.tzinfo is not None and dt.utcoffset() is not None
 
-
-def _safe_evidence_path(value: str) -> Path | None:
-    if not isinstance(value, str) or not value or "\\" in value:
-        return None
-    candidate = Path(value)
-    if candidate.is_absolute() or any(part in {"", ".", ".."} for part in candidate.parts):
-        return None
-    resolved = (ROOT / candidate).resolve()
-    try:
-        resolved.relative_to(ROOT.resolve())
-    except ValueError:
-        return None
+def safe_evidence_path(value):
+    if not isinstance(value,str) or not value or "\\\\" in value: return None
+    p=Path(value)
+    if p.is_absolute() or any(x in {"",".",".."} for x in p.parts): return None
+    resolved=(ROOT/p).resolve()
+    try: resolved.relative_to(ROOT.resolve())
+    except ValueError: return None
     return resolved if resolved.is_file() else None
 
-
-def _validate_pass_evidence(task: dict, failures: list[str]) -> None:
-    task_id = task["task"]
-    evidence = task["evidence"]
-    if not isinstance(evidence, list) or not evidence:
-        failures.append(f"TASK_PASS_EVIDENCE_EMPTY:{task_id}")
+def validate_pass_evidence(task, failures):
+    tid=task["task"]; evidence=task.get("evidence")
+    if not isinstance(evidence,list) or not evidence: failures.append(f"TASK_PASS_EVIDENCE_EMPTY:{tid}")
     else:
         for item in evidence:
-            if _safe_evidence_path(item) is None:
-                failures.append(f"TASK_PASS_EVIDENCE_INVALID:{task_id}:{item}")
-    verifier = task["verified_by"]
-    if not verifier or verifier in {"null", "~", "''", '""'}:
-        failures.append(f"TASK_PASS_VERIFIER_MISSING:{task_id}")
-    timestamp = task["verified_at"]
-    if not timestamp or timestamp in {"null", "~", "''", '""'}:
-        failures.append(f"TASK_PASS_TIMESTAMP_MISSING:{task_id}")
+            if not isinstance(item,dict) or set(item)!={"path","sha256"}:
+                failures.append(f"TASK_PASS_EVIDENCE_RECORD_INVALID:{tid}"); continue
+            path=safe_evidence_path(item.get("path")); digest=item.get("sha256")
+            if path is None: failures.append(f"TASK_PASS_EVIDENCE_INVALID:{tid}:{item.get('path')}")
+            elif not isinstance(digest,str) or not HEX.fullmatch(digest):
+                failures.append(f"TASK_PASS_EVIDENCE_HASH_INVALID:{tid}")
+            elif hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
+                failures.append(f"TASK_PASS_EVIDENCE_HASH_MISMATCH:{tid}:{item.get('path')}")
+    verifier=task.get("verified_by")
+    if not isinstance(verifier,str) or not verifier.strip() or verifier.lower() in {"null","~"}:
+        failures.append(f"TASK_PASS_VERIFIER_MISSING:{tid}")
+    if not aware_timestamp(task.get("verified_at")):
+        failures.append(f"TASK_PASS_TIMESTAMP_NOT_TIMEZONE_AWARE:{tid}")
+
+def registry(path, field_name, label, failures):
+    if not path.is_file(): failures.append(f"{label}_FILE_MISSING"); return {}
+    source=path.read_text(encoding="utf-8")
+    if label=="MAPPING":
+        tasks=[{"task":m.group(1),"status":m.group(2)} for line in source.splitlines() if (m:=MAP_RE.search(line))]
+    else: tasks=parse_tasks(source,field_name)
+    ids=[t["task"] for t in tasks]
+    if not tasks: failures.append(f"{label}_TASKS_MISSING")
+    if len(ids)!=len(set(ids)): failures.append(f"{label}_TASK_IDS_DUPLICATE")
+    return {t["task"]:t for t in tasks}
+
+def cross_check(checklist, classification, mapping, failures):
+    sets=(set(checklist),set(classification),set(mapping))
+    if not sets[0]==sets[1]==sets[2]: failures.append("TASK_REGISTRY_ID_SET_MISMATCH")
+    for tid in sets[0]&sets[1]:
+        if checklist[tid].get("status")!=classification[tid].get("status"):
+            failures.append(f"TASK_CLASSIFICATION_STATUS_MISMATCH:{tid}")
+    for tid,rec in mapping.items():
+        if rec.get("status") not in STATUSES: failures.append(f"MAPPING_IMPLEMENTATION_STATUS_INVALID:{tid}:{rec.get('status')}")
+
+def verify_baseline(path, policy, workflows, artifacts, failures, checks):
+    if not path.is_file(): failures.append("BASELINE_FILE_MISSING"); return "BLOCKED"
+    raw=path.read_bytes(); digest=hashlib.sha256(raw).hexdigest()
+    env=policy.get("baseline_approval_env"); pin=os.environ.get(env,"") if isinstance(env,str) else ""
+    if not pin: failures.append("BASELINE_EXTERNAL_OWNER_PIN_MISSING"); pin_status="BLOCKED"
+    elif not HEX.fullmatch(pin): failures.append("BASELINE_EXTERNAL_OWNER_PIN_INVALID"); pin_status="FAIL"
+    elif pin!=digest: failures.append("BASELINE_EXTERNAL_OWNER_PIN_MISMATCH"); pin_status="FAIL"
+    else: checks.append({"check":"baseline_external_owner_pin","status":"PASS","sha256":digest}); pin_status="PASS"
+    try: baseline=json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError,json.JSONDecodeError): failures.append("BASELINE_JSON_INVALID"); return "FAIL"
+    if baseline.get("status")!="OWNER_APPROVED":
+        failures.append("BASELINE_NOT_OWNER_APPROVED"); return "FAIL" if pin_status=="FAIL" else "BLOCKED"
+    approval=baseline.get("approval")
+    if (not isinstance(approval,dict) or not all(isinstance(approval.get(k),str) and approval[k].strip()
+        for k in ("approved_by","approved_at","approval_reference")) or not aware_timestamp(approval.get("approved_at"))):
+        failures.append("BASELINE_APPROVAL_RECORD_INVALID"); return "FAIL" if pin_status=="FAIL" else "BLOCKED"
+    if pin_status!="PASS": return pin_status
+    ew,ea=baseline.get("expected_workflow_sha256"),baseline.get("expected_artifact_sha256")
+    if not isinstance(ew,dict) or set(ew)!=set(workflows): failures.append("BASELINE_WORKFLOW_INVENTORY_MISMATCH"); return "FAIL"
+    if not isinstance(ea,dict) or set(ea)!=set(artifacts): failures.append("BASELINE_ARTIFACT_INVENTORY_MISMATCH"); return "FAIL"
+    for kind,expected,actual in (("workflow",ew,workflows),("artifact",ea,artifacts)):
+        for name,value in expected.items():
+            if not isinstance(value,str) or not HEX.fullmatch(value): failures.append(f"BASELINE_HASH_INVALID:{name}")
+            elif actual.get(name)!=value: failures.append(f"BASELINE_HASH_MISMATCH:{kind}:{name}")
+    if any(x.startswith("BASELINE_HASH_") for x in failures): return "FAIL"
+    checks.append({"check":"approved_baseline_content","status":"PASS","sha256":digest})
+    return "PASS"
+
+def evaluate(root=None):
+    global ROOT,POLICY_PATH
+    if root is not None: ROOT=Path(root).resolve(); POLICY_PATH=ROOT/".github"/"ssdf-policy.json"
+    failures=[]; checks=[]
+    if not POLICY_PATH.is_file(): return {"result":"FAIL","failures":["POLICY_FILE_MISSING"],"checks":[]},1
+    try: policy=json.loads(POLICY_PATH.read_text(encoding="utf-8"))
+    except (OSError,json.JSONDecodeError): return {"result":"FAIL","failures":["POLICY_JSON_INVALID"],"checks":[]},1
+    try: head=subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True,stderr=subprocess.PIPE).strip()
+    except (subprocess.CalledProcessError,FileNotFoundError): head="unknown"; failures.append("FULL_COMMIT_SHA_UNAVAILABLE")
+    if not re.fullmatch(r"[0-9a-f]{40}",head): failures.append("FULL_COMMIT_SHA_INVALID")
+    required=policy.get("required_workflows")
+    if not isinstance(required,list) or not required: failures.append("REQUIRED_WORKFLOW_POLICY_INVALID"); required=[]
+    workflows={}
+    for rel in required:
+        if not isinstance(rel,str) or not rel.startswith(".github/workflows/") or ".." in Path(rel).parts:
+            failures.append(f"REQUIRED_WORKFLOW_PATH_UNSAFE:{rel}"); continue
+        p=ROOT/rel
+        if not p.is_file(): failures.append(f"REQUIRED_WORKFLOW_MISSING:{rel}"); continue
+        workflows[rel]=hashlib.sha256(p.read_bytes()).hexdigest()
+        checks.append({"check":"required_workflow_sha256","status":"CALCULATED_NOT_TRUSTED","path":rel,"sha256":workflows[rel]})
+    wdir=ROOT/".github"/"workflows"
+    if not wdir.is_dir(): failures.append("WORKFLOW_DIRECTORY_MISSING")
     else:
-        normalized = timestamp.strip('"\'')
-        try:
-            datetime.fromisoformat(normalized.replace("Z", "+00:00"))
-        except ValueError:
-            failures.append(f"TASK_PASS_TIMESTAMP_INVALID:{task_id}")
+        for p in list(wdir.glob("*.yml"))+list(wdir.glob("*.yaml")):
+            content=p.read_text(encoding="utf-8"); rel=p.relative_to(ROOT).as_posix()
+            if re.search(r"(?im)^\\s*continue-on-error\\s*:\\s*true\\s*(?:#.*)?$",content): failures.append("CONTINUE_ON_ERROR_BYPASS:"+rel)
+            if re.search(r"(?m)\\|\\|\\s*(?:true|:)(?:\\s|$)",content): failures.append("SHELL_SUCCESS_BYPASS:"+rel)
+            if re.search(r"(?im)^\\s*uses\\s*:\\s*actions/checkout(?:@|\\s|$)",content): failures.append("EXTERNAL_CHECKOUT_ACTION:"+rel)
+    paths={}
+    for key in ("mapping_path","checklist_path","classification_path","baseline_path"):
+        value=policy.get(key)
+        if not isinstance(value,str) or not value or Path(value).is_absolute() or ".." in Path(value).parts:
+            failures.append(f"POLICY_PATH_INVALID:{key}"); paths[key]=ROOT/"__invalid__"
+        else: paths[key]=ROOT/value
+    artifacts={}
+    for key in ("mapping_path","checklist_path","classification_path"):
+        p=paths[key]
+        if p.is_file():
+            name=p.relative_to(ROOT).as_posix(); artifacts[name]=hashlib.sha256(p.read_bytes()).hexdigest()
+            checks.append({"check":"compliance_artifact_sha256","status":"CALCULATED_NOT_TRUSTED","path":name,"sha256":artifacts[name]})
+        else: failures.append(f"COMPLIANCE_FILE_MISSING:{key}")
+    checklist=registry(paths["checklist_path"],"status","CHECKLIST",failures)
+    classification=registry(paths["classification_path"],"classification","CLASSIFICATION",failures)
+    mapping=registry(paths["mapping_path"],"implementation_status","MAPPING",failures)
+    cross_check(checklist,classification,mapping,failures)
+    count=policy.get("required_task_count")
+    if not isinstance(count,int) or count<=0: failures.append("REQUIRED_TASK_COUNT_INVALID")
+    elif len(checklist)!=count: failures.append(f"TASK_CHECKLIST_COUNT_INVALID:{len(checklist)}_expected_{count}")
+    for tid,task in checklist.items():
+        status=task.get("status")
+        if status not in STATUSES: failures.append(f"TASK_STATUS_INVALID:{tid}:{status}")
+        elif status=="FAIL": failures.append(f"TASK_EXPLICIT_FAIL:{tid}")
+        elif status=="PASS": validate_pass_evidence(task,failures)
+        else: failures.append(f"TASK_NOT_PASS:{tid}:{status}")
+    baseline=verify_baseline(paths["baseline_path"],policy,workflows,artifacts,failures,checks)
+    explicit=any(x.startswith("TASK_EXPLICIT_FAIL:") for x in failures)
+    integrity=any(x.startswith(("BASELINE_HASH_MISMATCH","BASELINE_EXTERNAL_OWNER_PIN_MISMATCH","BASELINE_EXTERNAL_OWNER_PIN_INVALID","TASK_PASS_EVIDENCE_HASH_MISMATCH")) for x in failures)
+    hard=("POLICY_","FULL_COMMIT_SHA_","REQUIRED_WORKFLOW_POLICY_INVALID","REQUIRED_WORKFLOW_PATH_UNSAFE","REQUIRED_WORKFLOW_MISSING","WORKFLOW_DIRECTORY_MISSING","CONTINUE_ON_ERROR_BYPASS","SHELL_SUCCESS_BYPASS","EXTERNAL_CHECKOUT_ACTION","COMPLIANCE_FILE_MISSING","TASK_REGISTRY_ID_SET_MISMATCH","TASK_CLASSIFICATION_STATUS_MISMATCH","TASK_STATUS_INVALID","TASK_CHECKLIST_COUNT_INVALID","TASK_PASS_","MAPPING_IMPLEMENTATION_STATUS_INVALID","MAPPING_FILE_MISSING","CLASSIFICATION_FILE_MISSING","CHECKLIST_FILE_MISSING","MAPPING_TASKS_MISSING","CLASSIFICATION_TASKS_MISSING","CHECKLIST_TASKS_MISSING","MAPPING_TASK_IDS_DUPLICATE","CLASSIFICATION_TASK_IDS_DUPLICATE","CHECKLIST_TASK_IDS_DUPLICATE","BASELINE_JSON_INVALID","BASELINE_WORKFLOW_INVENTORY_MISMATCH","BASELINE_ARTIFACT_INVENTORY_MISMATCH","BASELINE_HASH_INVALID")
+    structural=any(x.startswith(hard) for x in failures)
+    if explicit or integrity or structural or baseline=="FAIL": result,code="FAIL",1
+    elif failures or baseline=="BLOCKED": result,code="BLOCKED",2
+    else: result,code="PASS",0
+    event={"schema":"scar-compatible-event/v1","event_type":"SSDF_POLICY_WATCHDOG","policy_version":policy.get("policy_version"),
+      "who":os.environ.get("GITHUB_ACTOR","local-operator"),"what":"evaluate_ssdf_enforcement",
+      "when":datetime.now().astimezone().isoformat(),"where":os.environ.get("GITHUB_REPOSITORY","local")+"@"+head,
+      "why":"fail-closed SSDF 1.1 enforcement","how":"scripts/ssdf_watchdog.py",
+      "authorization":"read-only CI evaluation; no mutation authority","memory_loaded":False,
+      "network_accessed":bool(os.environ.get("GITHUB_ACTIONS")),"files_changed":[],"result":result,
+      "workflow_sha256_calculated":workflows,"compliance_artifact_sha256_calculated":artifacts,
+      "baseline_status":baseline,"checks":checks,"failures":failures}
+    canonical=json.dumps(event,sort_keys=True,separators=(",",":"),ensure_ascii=False)
+    event["event_hash"]="sha256:"+hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return event,code
 
+def main():
+    event,code=evaluate()
+    print("SSDF_POLICY_VERSION="+str(event.get("policy_version","UNKNOWN")))
+    print("SSDF_WATCHDOG_RESULT="+event["result"])
+    print(json.dumps(event,sort_keys=True,separators=(",",":"),ensure_ascii=False))
+    for failure in event.get("failures",[]): print("SSDF_FAILURE="+failure,file=sys.stderr)
+    return code
 
-def main() -> int:
-    failures: list[str] = []
-    checks: list[dict] = []
-    if not POLICY_PATH.is_file():
-        print("SSDF_POLICY=FAIL missing policy file", file=sys.stderr)
-        return 2
-
-    try:
-        policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        print(f"SSDF_POLICY=FAIL invalid policy file: {error}", file=sys.stderr)
-        return 2
-
-    version = policy.get("policy_version")
-    if not isinstance(version, str) or not version:
-        failures.append("POLICY_VERSION_MISSING")
-
-    try:
-        head = subprocess.check_output(
-            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True, stderr=subprocess.PIPE
-        ).strip()
-    except (subprocess.CalledProcessError, FileNotFoundError) as error:
-        print(f"SSDF_POLICY=FAIL git revision unavailable: {error}", file=sys.stderr)
-        return 2
-    if not re.fullmatch(r"[0-9a-f]{40}", head):
-        failures.append("FULL_COMMIT_SHA_INVALID")
-
-    workflow_dir = ROOT / ".github" / "workflows"
-    workflow_hashes: dict[str, str] = {}
-    required_workflows = policy.get("required_workflows", [])
-    if not isinstance(required_workflows, list) or not required_workflows:
-        failures.append("REQUIRED_WORKFLOW_POLICY_INVALID")
-        required_workflows = []
-    for relative in required_workflows:
-        if not isinstance(relative, str) or not relative.startswith(".github/workflows/") or ".." in Path(relative).parts:
-            failures.append(f"REQUIRED_WORKFLOW_PATH_UNSAFE:{relative}")
-            continue
-        path = ROOT / relative
-        if not path.is_file():
-            failures.append("REQUIRED_WORKFLOW_MISSING:" + relative)
-            continue
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        workflow_hashes[relative] = digest
-        checks.append({"check": "required_workflow_sha256", "status": "PASS", "path": relative, "sha256": digest})
-
-    if workflow_dir.is_dir():
-        workflow_files = sorted(workflow_dir.glob("*.yml")) + sorted(workflow_dir.glob("*.yaml"))
-        for path in workflow_files:
-            rel = path.relative_to(ROOT).as_posix()
-            content = path.read_text(encoding="utf-8")
-            if re.search(r"(?im)^\s*continue-on-error\s*:\s*true\s*(?:#.*)?$", content):
-                failures.append("CONTINUE_ON_ERROR_BYPASS:" + rel)
-            if re.search(r"(?m)\|\|\s*(?:true|:)(?:\s|$)", content):
-                failures.append("SHELL_SUCCESS_BYPASS:" + rel)
-            if re.search(r"(?im)^\s*uses\s*:\s*actions/checkout(?:@|\s|$)", content):
-                failures.append("EXTERNAL_CHECKOUT_ACTION:" + rel)
-    else:
-        failures.append("WORKFLOW_DIRECTORY_MISSING")
-
-    try:
-        mapping_path = ROOT / policy["mapping_path"]
-        checklist_path = ROOT / policy["checklist_path"]
-    except (KeyError, TypeError):
-        failures.append("POLICY_COMPLIANCE_PATHS_INVALID")
-        mapping_path = ROOT / "__missing_mapping__"
-        checklist_path = ROOT / "__missing_checklist__"
-
-    for label, path in (("mapping", mapping_path), ("checklist", checklist_path)):
-        if not path.is_file():
-            failures.append(label.upper() + "_FILE_MISSING")
-        else:
-            checks.append({"check": label + "_present_sha256", "status": "PASS", "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
-
-    tasks: list[dict] = []
-    if checklist_path.is_file():
-        tasks = parse_tasks(checklist_path.read_text(encoding="utf-8"))
-        expected = int(policy.get("required_task_count", 42))
-        task_ids = [task["task"] for task in tasks]
-        if len(task_ids) != expected or len(set(task_ids)) != expected:
-            failures.append(f"TASK_CHECKLIST_COUNT_INVALID:{len(task_ids)}_expected_{expected}")
-        for task in tasks:
-            task_id = task["task"]
-            status = task["status"]
-            if status not in ALLOWED_STATUSES:
-                failures.append(f"TASK_STATUS_INVALID:{task_id}:{status}")
-                continue
-            if status != "PASS":
-                failures.append(f"TASK_NOT_PASS:{task_id}:{status}")
-            else:
-                _validate_pass_evidence(task, failures)
-
-    structural_failures = [failure for failure in failures if not failure.startswith("TASK_NOT_PASS:")]
-    result = "FAIL" if structural_failures else ("BLOCKED" if failures else "PASS")
-    event = {
-        "schema": "scar-compatible-event/v1",
-        "event_type": "SSDF_POLICY_WATCHDOG",
-        "policy_version": version,
-        "who": os.environ.get("GITHUB_ACTOR", "local-operator"),
-        "what": "evaluate_ssdf_enforcement",
-        "when": datetime.now(timezone.utc).isoformat(),
-        "where": os.environ.get("GITHUB_REPOSITORY", "local") + "@" + head,
-        "why": "fail-closed SSDF 1.1 enforcement",
-        "how": "scripts/ssdf_watchdog.py",
-        "authorization": "read-only CI evaluation; no mutation authority",
-        "memory_loaded": False,
-        "network_accessed": bool(os.environ.get("GITHUB_ACTIONS")),
-        "files_changed": [],
-        "result": result,
-        "workflow_sha256": workflow_hashes,
-        "checks": checks,
-        "failures": failures,
-    }
-    canonical = json.dumps(event, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    event["event_hash"] = "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-    print("SSDF_POLICY_VERSION=" + str(version))
-    print("SSDF_WATCHDOG_RESULT=" + result)
-    print(json.dumps(event, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
-    for failure in failures:
-        print("SSDF_FAILURE=" + failure, file=sys.stderr)
-    return 0 if result == "PASS" else (2 if result == "BLOCKED" else 1)
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=="__main__": raise SystemExit(main())
