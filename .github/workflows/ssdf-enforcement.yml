@@ -56,6 +56,15 @@ jobs:
           node --check backend/evidence/ledger.js
           node --test tests/evidence-ledger.test.js
 
+      - name: Run repository security guard scripts
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash -n scripts/check_no_secrets.sh
+          bash -n scripts/check_no_rng_in_policy.sh
+          bash scripts/check_no_secrets.sh
+          bash scripts/check_no_rng_in_policy.sh
+
       - name: Execute SSDF policy watchdog
         env:
           SSDF_APPROVED_BASELINE_SHA256: ${{ vars.SSDF_APPROVED_BASELINE_SHA256 }}
