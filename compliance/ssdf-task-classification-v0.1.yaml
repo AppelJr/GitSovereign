@@ -1,0 +1,200 @@
+# SSDF 1.1 task classification — Git-Sovereign policy v0.1.0-DRAFT
+# Honest initial classification. UNPROVEN is not PASS.
+# Evidence-backed promotion requires: artifact path, verifier, timestamp, reproducible method.
+policy_version: "0.1.0-DRAFT"
+classified_at: "2026-11-12T19:20:00Z"
+classified_by: "remediation-pass-1 (inventory-driven, self-certified where noted)"
+
+classification_legend:
+  PASS: "Independently verifiable evidence exists and was checked."
+  FAIL: "Evidence exists and demonstrates non-compliance."
+  BLOCKED: "Cannot proceed without an owner decision, third-party attestation, or infrastructure control."
+  NOT_RUN: "No evidence attempted."
+  STALE: "Evidence existed but is outdated relative to current HEAD."
+  UNPROVEN: "Structural presence suggests partial support; no verification performed."
+
+tasks:
+  # PO — Prepare the Organization
+  - task: PO.1.1
+    classification: UNPROVEN
+    rationale: "Policy JSON declares required workflows and forbid rules, but no formal security-requirements document for development infrastructure exists beyond the policy file itself."
+    evidence: []
+  - task: PO.1.2
+    classification: UNPROVEN
+    rationale: "No software security requirements artifact beyond SSDF policy and checklist."
+    evidence: []
+  - task: PO.1.3
+    classification: BLOCKED
+    rationale: "No third-party acquisition process or attestation workflow exists in-repo. Requires owner-defined acquisition policy."
+    evidence: []
+  - task: PO.2.1
+    classification: UNPROVEN
+    rationale: "Roles are implicit (owner, CI, watchdog). No explicit role matrix artifact."
+    evidence: []
+  - task: PO.2.2
+    classification: BLOCKED
+    rationale: "No training records or curriculum system exists. Cannot self-certify."
+    evidence: []
+  - task: PO.2.3
+    classification: BLOCKED
+    rationale: "Owner commitment must be an explicit signed authorization, not inferred from repository activity."
+    evidence: []
+  - task: PO.3.1
+    classification: UNPROVEN
+    rationale: "ssdf-policy.json declares required workflows and integration (native-git only). Toolchain manifest is partial."
+    evidence: [".github/ssdf-policy.json"]
+  - task: PO.3.2
+    classification: UNPROVEN
+    rationale: "Guard scripts (check_no_secrets.sh, check_no_rng_in_policy.sh) exist but are not wired into CI workflows."
+    evidence: ["scripts/check_no_secrets.sh", "scripts/check_no_rng_in_policy.sh"]
+  - task: PO.3.3
+    classification: UNPROVEN
+    rationale: "ssdf_watchdog.py emits SCAR-compatible JSON to stdout. No durable artifact retention configured."
+    evidence: ["scripts/ssdf_watchdog.py"]
+  - task: PO.4.1
+    classification: UNPROVEN
+    rationale: "Policy JSON defines forbid criteria (continue-on-error, shell bypass, external checkout). No broader security-check criteria document."
+    evidence: [".github/ssdf-policy.json"]
+  - task: PO.4.2
+    classification: UNPROVEN
+    rationale: "Watchdog collects workflow hashes and checklist statuses. No safeguarding/access-control on collected evidence beyond CI log retention."
+    evidence: ["scripts/ssdf_watchdog.py"]
+  - task: PO.5.1
+    classification: UNPROVEN
+    rationale: "CI runs on ephemeral ubuntu-latest runners, separate from local dev. No explicit environment-isolation policy document."
+    evidence: [".github/workflows/ssdf-enforcement.yml"]
+  - task: PO.5.2
+    classification: BLOCKED
+    rationale: "No endpoint hardening baseline or FIPS configuration artifact for developer machines."
+    evidence: []
+
+  # PS — Protect the Software
+  - task: PS.1.1
+    classification: UNPROVEN
+    rationale: "Workflows use permissions: contents: read. Native-git checkout with token-scoped fetch. No branch-protection or least-privilege audit beyond workflow YAML."
+    evidence: [".github/workflows/ssdf-enforcement.yml", ".github/workflows/repository-watchdog.yml"]
+  - task: PS.2.1
+    classification: UNPROVEN
+    rationale: "Watchdog computes SHA-256 of all six required workflows and reports them. No published release-integrity hashes for consumers."
+    evidence: ["scripts/ssdf_watchdog.py", "compliance/ssdf-sha-baseline-v0.1.json"]
+  - task: PS.3.1
+    classification: NOT_RUN
+    rationale: "No release archive process. provenance/ records are preliminary and explicitly not authority-verified."
+    evidence: ["provenance/license-integrity.json", "provenance/ownership-manifest.json"]
+  - task: PS.3.2
+    classification: NOT_RUN
+    rationale: "scar/enroll_merkle.jsonl contains one unsigned entry. No SBOM or provenance pipeline."
+    evidence: ["scar/enroll_merkle.jsonl"]
+
+  # PW — Produce Well-Secured Software
+  - task: PW.1.1
+    classification: BLOCKED
+    rationale: "No threat model, attack-surface map, or risk-modeling artifact exists."
+    evidence: []
+  - task: PW.1.2
+    classification: UNPROVEN
+    rationale: "Design decisions are scattered across docs/ (DEPLOYMENT.md, PARALLEL12_ADAPTER_CONTRACT.md, VOICE.md). No unified security-requirements-and-risks log."
+    evidence: ["docs/DEPLOYMENT.md", "docs/PARALLEL12_ADAPTER_CONTRACT.md", "docs/VOICE.md"]
+  - task: PW.1.3
+    classification: UNPROVEN
+    rationale: "backend/evidence/ledger.js uses Node crypto (standard library). No explicit standardized-vs-proprietary review record."
+    evidence: ["backend/evidence/ledger.js"]
+  - task: PW.2.1
+    classification: NOT_RUN
+    rationale: "No qualified design-review record. Docs exist but no review attestation."
+    evidence: []
+  - task: PW.4.1
+    classification: BLOCKED
+    rationale: "provenance/third_party_inventory.status is NOT_AUDITED. No vetted component repository."
+    evidence: ["provenance/ownership-manifest.json"]
+  - task: PW.4.2
+    classification: UNPROVEN
+    rationale: "In-repo components (ledger.js, watchdog.py, guard scripts) follow local conventions but no formal in-house component process."
+    evidence: ["backend/evidence/ledger.js", "scripts/ssdf_watchdog.py"]
+  - task: PW.4.4
+    classification: NOT_RUN
+    rationale: "No component compliance verification results."
+    evidence: []
+  - task: PW.5.1
+    classification: UNPROVEN
+    rationale: "Python watchdog uses type hints and explicit failure paths. No formal secure-coding standard document adopted."
+    evidence: ["scripts/ssdf_watchdog.py"]
+  - task: PW.6.1
+    classification: UNPROVEN
+    rationale: "CI uses ubuntu-latest with system Python 3. No compiler-hardening flags configured (no C/C++ in scope)."
+    evidence: [".github/workflows/ssdf-enforcement.yml"]
+  - task: PW.6.2
+    classification: NOT_RUN
+    rationale: "No approved compiler/build-tool configuration artifact."
+    evidence: []
+  - task: PW.7.1
+    classification: NOT_RUN
+    rationale: "No code-review records."
+    evidence: []
+  - task: PW.7.2
+    classification: NOT_RUN
+    rationale: "No static-analysis tool integrated. flake8 not present in Git-Sovereign CI."
+    evidence: []
+  - task: PW.8.1
+    classification: UNPROVEN
+    rationale: "Targeted watchdog and evidence-ledger unit suites now exist and passed in CI; repository-wide executable-code test coverage remains incomplete."
+    evidence: ["tests/evidence-ledger.test.js", "tests/test_ssdf_watchdog.py", "compliance/ssdf-test-plan-v0.1.md"]
+  - task: PW.8.2
+    classification: UNPROVEN
+    rationale: "A scoped test plan and CI execution record now exist for the watchdog and evidence ledger; the full repository test lifecycle is not yet covered."
+    evidence: ["compliance/ssdf-test-plan-v0.1.md", "tests/evidence-ledger.test.js", "tests/test_ssdf_watchdog.py"]
+  - task: PW.9.1
+    classification: BLOCKED
+    rationale: "No secure-baseline configuration document for the platform."
+    evidence: []
+  - task: PW.9.2
+    classification: NOT_RUN
+    rationale: "No default-settings enforcement artifact."
+    evidence: []
+
+  # RV — Respond to Vulnerabilities
+  - task: RV.1.1
+    classification: NOT_RUN
+    rationale: "No vulnerability-feed monitoring configured."
+    evidence: []
+  - task: RV.1.2
+    classification: NOT_RUN
+    rationale: "No code-analysis or review for vulnerability discovery."
+    evidence: []
+  - task: RV.1.3
+    classification: BLOCKED
+    rationale: "No vulnerability-disclosure policy or PSIRT definition. Requires owner decision."
+    evidence: []
+  - task: RV.2.1
+    classification: NOT_RUN
+    rationale: "No vulnerability risk-assessment process."
+    evidence: []
+  - task: RV.2.2
+    classification: NOT_RUN
+    rationale: "No remediation tracking."
+    evidence: []
+  - task: RV.3.1
+    classification: NOT_RUN
+    rationale: "No root-cause analysis records."
+    evidence: []
+  - task: RV.3.2
+    classification: NOT_RUN
+    rationale: "No systemic-weakness trend analysis."
+    evidence: []
+  - task: RV.3.3
+    classification: NOT_RUN
+    rationale: "No class-level remediation process."
+    evidence: []
+  - task: RV.3.4
+    classification: NOT_RUN
+    rationale: "No SDLC process review for root causes."
+    evidence: []
+
+summary:
+  PASS: 0
+  FAIL: 0
+  BLOCKED: 8
+  NOT_RUN: 16
+  STALE: 0
+  UNPROVEN: 18
+  total: 42

@@ -1,0 +1,29 @@
+{
+  "policy_version": "0.1.0-DRAFT",
+  "ssdf_version": "1.1",
+  "nist_80053_version": "Rev.5 (incl. 5.2.0)",
+  "mapping_path": "compliance/ssdf-80053-mapping-v0.1.yaml",
+  "checklist_path": "compliance/ssdf-42-task-checklist-v0.1.yaml",
+  "required_task_count": 42,
+  "required_workflows": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/ci-sovereign.yml",
+    ".github/workflows/python-ci.yml",
+    ".github/workflows/Quart.yml",
+    ".github/workflows/repository-watchdog.yml",
+    ".github/workflows/ssdf-enforcement.yml"
+  ],
+  "forbid_continue_on_error": true,
+  "forbid_shell_success_bypasses": true,
+  "forbid_external_checkout_actions": true,
+  "checkout_mode": "native-git",
+  "default_decision": "DENY",
+  "initial_implementation_status": "NOT_RUN",
+  "scope": ["Git-Sovereign"],
+  "out_of_scope_repositories": "Remain default-deny until explicitly onboarded.",
+  "evidence": {
+    "format": "SCAR-compatible JSON event",
+    "durability": "CI log only until an independently verified SCAR persistence adapter is connected",
+    "credentials_allowed": false
+  }
+}
