@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+from collections import Counter
 import json
 import os
 import re
@@ -176,6 +177,28 @@ def _validate_registries(checklist: dict, classification: dict, mapping: dict,
     for task_id, record in mapping.items():
         if record["status"] not in STATUSES:
             failures.append(f"MAPPING_IMPLEMENTATION_STATUS_INVALID:{task_id}:{record['status']}")
+
+
+def _validate_classification_summary(path: Path, checklist: dict, failures: list[str]) -> None:
+    """Reject a stale or hand-edited summary that disagrees with task records."""
+    source = path.read_text(encoding="utf-8")
+    match = re.search(r"(?ms)^summary:\\s*\\n(?P<body>(?:^[ \\t]+[^\\n]*\\n?)*)", source)
+    if not match:
+        failures.append("CLASSIFICATION_SUMMARY_MISSING")
+        return
+    reported = {}
+    for line in match.group("body").splitlines():
+        item = re.fullmatch(r"\\s+(PASS|FAIL|BLOCKED|NOT_RUN|STALE|UNPROVEN):\\s*(\\d+)\\s*", line)
+        if item:
+            reported[item.group(1)] = int(item.group(2))
+        elif re.fullmatch(r"\\s+total:\\s*\\d+\\s*", line):
+            reported["total"] = int(line.split(":", 1)[1].strip())
+    actual = Counter(record.get("status") for record in checklist.values())
+    for status in STATUSES:
+        if reported.get(status) != actual.get(status, 0):
+            failures.append(f"CLASSIFICATION_SUMMARY_COUNT_MISMATCH:{status}")
+    if reported.get("total") != len(checklist):
+        failures.append("CLASSIFICATION_SUMMARY_TOTAL_MISMATCH")
 
 
 def _validate_policy_path(value, root: Path) -> Path | None:
@@ -370,6 +393,7 @@ def evaluate(root: Path | None = None) -> tuple[dict, int]:
             failures.append("REQUIRED_TASK_COUNT_INVALID")
             expected_count = 0
         _validate_registries(checklist, classification, mapping, expected_count, failures)
+        _validate_classification_summary(configured_paths["classification_path"], checklist, failures)
 
         for task_id, task in checklist.items():
             status = task.get("status")
