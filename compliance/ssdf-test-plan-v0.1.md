@@ -39,21 +39,25 @@ The watchdog suite covers:
 16. Policy path symlink components are rejected.
 18. Malformed workflow inventories fail closed without raising an unhandled exception.
 
-The CI run on commit `a56b76cfdd8c1721756129d764bad97dc25fcf91` executed the
-first 14 tests successfully. The expanded tests and latest code changes require
-a fresh branch CI run; do not infer a pass from the earlier run.
+The latest CI run `43600796362` on merge commit
+`ed7e09e9d2d1ca67179f51f9e3e73dda60f61e8d` executed all 18 watchdog tests
+successfully. The evidence-ledger suite also passed all 11 tests. The watchdog
+evaluation itself returned BLOCKED / exit 2 because the 42 task states and
+baseline approval remain incomplete.
 
 ## Latest observed CI evidence
 
 - Workflow: SSDF Enforcement
-- Run ID: `43600500883`
-- Job ID: `132464009889`
-- Checked-out merge commit: `a56b76cfdd8c1721756129d764bad97dc25fcf91`
+- Run ID: `43600796362`
+- Job ID: `132464902465`
+- PR head: `904a43f089932df5aed7872ffb0291a7b81dab20`
+- Checked-out merge commit: `ed7e09e9d2d1ca67179f51f9e3e73dda60f61e8d`
 - Python syntax validation: PASS
-- Watchdog tests: 14 passed, 0 failed
+- Watchdog tests: 18 passed, 0 failed
 - Evidence-ledger tests: 11 passed, 0 failed
+- CI, Python CI, and Quart App CI: PASS
 - Watchdog evaluation: BLOCKED, exit code 2
-- Overall workflow: failure because the watchdog correctly returned BLOCKED
+- SSDF Enforcement job: failure because the watchdog correctly returned BLOCKED
 
 The 42 task statuses at that run were:
 - PASS: 0
