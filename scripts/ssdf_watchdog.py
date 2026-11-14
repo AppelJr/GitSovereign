@@ -184,7 +184,12 @@ def _validate_policy_path(value, root: Path) -> Path | None:
     candidate = Path(value)
     if candidate.is_absolute() or any(part in {"", ".", ".."} for part in candidate.parts):
         return None
-    resolved = (root / candidate).resolve()
+    current = root
+    for part in candidate.parts:
+        current = current / part
+        if current.is_symlink():
+            return None
+    resolved = current.resolve()
     try:
         resolved.relative_to(root.resolve())
     except ValueError:
@@ -292,7 +297,9 @@ def evaluate(root: Path | None = None) -> tuple[dict, int]:
         failures.append("FULL_COMMIT_SHA_INVALID")
 
     required = policy.get("required_workflows")
-    if not isinstance(required, list) or not required or len(required) != len(set(required)):
+    if (not isinstance(required, list) or not required
+            or any(not isinstance(item, str) or not item for item in required)
+            or len(required) != len(set(required))):
         failures.append("REQUIRED_WORKFLOW_POLICY_INVALID")
         required = []
 
