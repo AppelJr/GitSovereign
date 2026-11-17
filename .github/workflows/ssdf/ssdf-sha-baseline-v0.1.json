@@ -19,6 +19,7 @@
   "expected_artifact_sha256": {
     ".github/workflows/ssdf/ssdf-80053-mapping-v0.1.yaml": "b07b9a562a1119d2c8f750a283dae060cdd6ae26dfaee00c295aed2857397ed1",
     ".github/workflows/ssdf/ssdf-42-task-checklist-v0.1.yaml": "2ae428de61d36c7523182254bbd6e25c8728caa99289b532533279f42aca2c2d",
-    ".github/workflows/ssdf/ssdf-task-classification-v0.1.yaml": "eae41f35d6422d5699d6fc073ddd99cd5337a5256af9d7249b0e0777c4f6dae3"
+    ".github/workflows/ssdf/ssdf-task-classification-v0.1.yaml": "eae41f35d6422d5699d6fc073ddd99cd5337a5256af9d7249b0e0777c4f6dae3",
+    ".github/workflows/ssdf/ssdf-test-plan-v0.1.md": "a5764bc41be074d338b8eb4851f9337b192f440c30d5d464333b17ad0fc37d2d"
   }
 }

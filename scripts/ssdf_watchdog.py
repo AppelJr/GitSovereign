@@ -358,6 +358,18 @@ def evaluate(root: Path | None = None) -> tuple[dict, int]:
             if re.search(r"(?im)^\s*uses\s*:\s*actions/checkout(?:@|\s|$)", content):
                 failures.append(f"EXTERNAL_CHECKOUT_ACTION:{relative}")
 
+    required_artifacts = policy.get("required_policy_artifacts")
+    expected_artifacts = [
+        policy.get("mapping_path"), policy.get("checklist_path"),
+        policy.get("classification_path"), policy.get("baseline_path"),
+        policy.get("test_plan_path"),
+    ]
+    if (not isinstance(required_artifacts, list)
+            or any(not isinstance(item, str) or not item for item in required_artifacts)
+            or len(required_artifacts) != len(set(required_artifacts))
+            or set(required_artifacts) != set(expected_artifacts)):
+        failures.append("REQUIRED_POLICY_ARTIFACT_INVENTORY_INVALID")
+
     configured_paths = {}
     for key in ("mapping_path", "checklist_path", "classification_path", "baseline_path", "test_plan_path"):
         value = policy.get(key)
@@ -367,7 +379,7 @@ def evaluate(root: Path | None = None) -> tuple[dict, int]:
         configured_paths[key] = path
 
     artifact_hashes = {}
-    for key in ("mapping_path", "checklist_path", "classification_path"):
+    for key in ("mapping_path", "checklist_path", "classification_path", "test_plan_path"):
         path = configured_paths[key]
         if path is None or not path.is_file():
             failures.append(f"COMPLIANCE_FILE_MISSING:{key}")

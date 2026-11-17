@@ -186,6 +186,11 @@ class EvaluationTests(unittest.TestCase):
             "mapping_path": "compliance/mapping.yaml",
             "baseline_path": "compliance/baseline.json",
             "test_plan_path": "compliance/test-plan.md",
+            "required_policy_artifacts": [
+                "compliance/mapping.yaml", "compliance/checklist.yaml",
+                "compliance/classification.yaml", "compliance/baseline.json",
+                "compliance/test-plan.md",
+            ],
             "baseline_approval_env": "SSDF_APPROVED_BASELINE_SHA256",
         }
         (root / ".github" / "ssdf-policy.json").write_text(json.dumps(policy))
@@ -210,6 +215,21 @@ class EvaluationTests(unittest.TestCase):
         try:
             event, code = WATCHDOG.evaluate(root)
             self.assertEqual((event["result"], code), ("BLOCKED", 2))
+        finally:
+            temp.cleanup()
+
+    def test_test_plan_is_in_artifact_hash_inventory(self):
+        temp, root = self._fixture("UNPROVEN")
+        try:
+            event, code = WATCHDOG.evaluate(root)
+            plan = root / "compliance" / "test-plan.md"
+            expected = hashlib.sha256(plan.read_bytes()).hexdigest()
+            self.assertEqual(event["compliance_artifact_sha256_calculated"]["compliance/test-plan.md"], expected)
+            self.assertTrue(any(
+                item.get("check") == "compliance_artifact_sha256"
+                and item.get("path") == "compliance/test-plan.md"
+                for item in event["checks"]
+            ))
         finally:
             temp.cleanup()
 
