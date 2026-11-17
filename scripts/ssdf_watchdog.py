@@ -359,7 +359,7 @@ def evaluate(root: Path | None = None) -> tuple[dict, int]:
                 failures.append(f"EXTERNAL_CHECKOUT_ACTION:{relative}")
 
     configured_paths = {}
-    for key in ("mapping_path", "checklist_path", "classification_path", "baseline_path"):
+    for key in ("mapping_path", "checklist_path", "classification_path", "baseline_path", "test_plan_path"):
         value = policy.get(key)
         path = _validate_policy_path(value, root)
         if path is None:
@@ -405,6 +405,16 @@ def evaluate(root: Path | None = None) -> tuple[dict, int]:
                 _validate_pass_evidence(task, failures, root)
             else:
                 failures.append(f"TASK_NOT_PASS:{task_id}:{status}")
+
+    test_plan = configured_paths.get("test_plan_path")
+    if test_plan is None or not test_plan.is_file():
+        failures.append("COMPLIANCE_FILE_MISSING:test_plan_path")
+    else:
+        checks.append({
+            "check": "required_test_plan",
+            "status": "PRESENT_NOT_TRUSTED",
+            "path": test_plan.relative_to(root).as_posix(),
+        })
 
     baseline_status = "BLOCKED"
     baseline_path = configured_paths["baseline_path"]

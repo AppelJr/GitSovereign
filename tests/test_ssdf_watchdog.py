@@ -176,6 +176,7 @@ class EvaluationTests(unittest.TestCase):
         (root / "compliance" / "baseline.json").write_text(
             '{"status":"CI_OBSERVED_PENDING_OWNER_APPROVAL"}'
         )
+        (root / "compliance" / "test-plan.md").write_text("# fixture test plan\\n")
         policy = {
             "policy_version": "0.2.0-DRAFT",
             "required_task_count": 1,
@@ -184,6 +185,7 @@ class EvaluationTests(unittest.TestCase):
             "classification_path": "compliance/classification.yaml",
             "mapping_path": "compliance/mapping.yaml",
             "baseline_path": "compliance/baseline.json",
+            "test_plan_path": "compliance/test-plan.md",
             "baseline_approval_env": "SSDF_APPROVED_BASELINE_SHA256",
         }
         (root / ".github" / "ssdf-policy.json").write_text(json.dumps(policy))
