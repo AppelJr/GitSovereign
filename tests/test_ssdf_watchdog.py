@@ -230,20 +230,20 @@ class RepositoryAuditTests(unittest.TestCase):
         root = SCRIPT.resolve().parents[1]
         failures = []
         checklist = WATCHDOG._records(
-            root / "compliance/ssdf-42-task-checklist-v0.1.yaml", "CHECKLIST", "status", failures
+            root / ".github/workflows/ssdf/ssdf-42-task-checklist-v0.1.yaml", "CHECKLIST", "status", failures
         )
         classification = WATCHDOG._records(
-            root / "compliance/ssdf-task-classification-v0.1.yaml", "CLASSIFICATION", "classification", failures
+            root / ".github/workflows/ssdf/ssdf-task-classification-v0.1.yaml", "CLASSIFICATION", "classification", failures
         )
         mapping = WATCHDOG._records(
-            root / "compliance/ssdf-80053-mapping-v0.1.yaml", "MAPPING", "implementation_status", failures
+            root / ".github/workflows/ssdf/ssdf-80053-mapping-v0.1.yaml", "MAPPING", "implementation_status", failures
         )
         self.assertEqual(len(checklist), 42)
         self.assertEqual(set(checklist), set(classification))
         self.assertEqual(set(checklist), set(mapping))
         self.assertTrue(all(checklist[key]["status"] == classification[key]["status"] for key in checklist))
         WATCHDOG._validate_classification_summary(
-            root / "compliance/ssdf-task-classification-v0.1.yaml", checklist, failures
+            root / ".github/workflows/ssdf/ssdf-task-classification-v0.1.yaml", checklist, failures
         )
         self.assertEqual(failures, [])
 

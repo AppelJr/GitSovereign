@@ -15,7 +15,7 @@ This change hardens the existing SSDF enforcement path without changing the
 - `.github/workflows/ssdf-enforcement.yml`: supplies the protected repository
   variable `SSDF_APPROVED_BASELINE_SHA256` to the watchdog. An absent variable
   leaves baseline verification BLOCKED.
-- `compliance/ssdf-sha-baseline-v0.1.json`: refreshed observed candidate hashes;
+- `.github/workflows/ssdf/ssdf-sha-baseline-v0.1.json`: refreshed observed candidate hashes;
   status remains `CI_OBSERVED_PENDING_OWNER_APPROVAL`.
 
 ## Regression coverage

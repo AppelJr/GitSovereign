@@ -3,7 +3,7 @@
   "repository": "AppelJr/Git-Sovereign",
   "branch": "ci/sovereign-green-surface",
   "observed_at_commit": "b7fef6dd55712bf85249ffdb699641adc4e728bd",
-  "source": "Observed workflow and compliance artifact hashes from SSDF Enforcement CI run 43600500883; ssdf-enforcement.yml hash recalculated after adding the protected baseline variable input. This is an observed candidate, not an owner-approved trust anchor.",
+  "source": "Path migration into .github/workflows/ssdf; content digests retained as observed values pending a fresh CI observation and owner approval. Not a trusted baseline.",
   "status": "CI_OBSERVED_PENDING_OWNER_APPROVAL",
   "approval": null,
   "approval_method": "After owner review, set status OWNER_APPROVED, add approved_by, timezone-aware approved_at, approval_reference, then set protected Actions repository variable SSDF_APPROVED_BASELINE_SHA256 to the SHA-256 of these exact file bytes.",
@@ -17,8 +17,8 @@
     ".github/workflows/ssdf-enforcement.yml": "6d4c57c210a8ae8232b07a3d9846e1300c8a69847d76e1847b07d835fd473312"
   },
   "expected_artifact_sha256": {
-    "compliance/ssdf-80053-mapping-v0.1.yaml": "b07b9a562a1119d2c8f750a283dae060cdd6ae26dfaee00c295aed2857397ed1",
-    "compliance/ssdf-42-task-checklist-v0.1.yaml": "2ae428de61d36c7523182254bbd6e25c8728caa99289b532533279f42aca2c2d",
-    "compliance/ssdf-task-classification-v0.1.yaml": "eae41f35d6422d5699d6fc073ddd99cd5337a5256af9d7249b0e0777c4f6dae3"
+    ".github/workflows/ssdf/ssdf-80053-mapping-v0.1.yaml": "b07b9a562a1119d2c8f750a283dae060cdd6ae26dfaee00c295aed2857397ed1",
+    ".github/workflows/ssdf/ssdf-42-task-checklist-v0.1.yaml": "2ae428de61d36c7523182254bbd6e25c8728caa99289b532533279f42aca2c2d",
+    ".github/workflows/ssdf/ssdf-task-classification-v0.1.yaml": "eae41f35d6422d5699d6fc073ddd99cd5337a5256af9d7249b0e0777c4f6dae3"
   }
 }
