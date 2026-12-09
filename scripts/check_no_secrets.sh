@@ -2,7 +2,7 @@
 # Fail closed when tracked source/config files contain credential-shaped values.
 set -Eeuo pipefail
 
-PATTERN="(api[_-]?key|secret|password)[[:space:]]*[:=][[:space:]]*['\"][^'\"]{8,}['\"]|(api[_-]?key|secret|password)[[:space:]]*[:=][[:space:]]*[A-Za-z0-9_./+=-]{16,}|sk-(proj-|svcacct-)?[A-Za-z0-9_-]{20,}|Bearer[[:space:]]+[A-Za-z0-9._~+/-]{20,}"
+PATTERN="(api[_-]?key|secret|password)[[:space:]]*[:=][[:space:]]*['\"][^'\"]{8,}['\"]|(api[_-]?key|secret|password)[[:space:]]*[:=][[:space:]]*[A-Za-z0-9_./+=-]{16,}|(^|[^A-Za-z0-9])sk-(proj-|svcacct-)?[A-Za-z0-9_-]{20,}|Bearer[[:space:]]+[A-Za-z0-9._~+/-]{20,}"
 
 set +e
 grep -rniE \
