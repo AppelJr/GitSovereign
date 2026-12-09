@@ -70,7 +70,7 @@ class EvidenceLedger {
     if (filePath !== undefined && (typeof filePath !== 'string' || filePath.trim() === '')) {
       throw new TypeError('filePath must be a non-empty string');
     }
-    this.filePath = path.resolve(filePath || path.join(__dirname, 'evidence.log.jsonl'));
+    this.filePath = path.resolve(filePath || path.join(__dirname, 'evidence.log.blake3-512.jsonl'));
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true, mode: 0o700 });
     const fd = safeOpenLedger(this.filePath);
     fs.closeSync(fd);
