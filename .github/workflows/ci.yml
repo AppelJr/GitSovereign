@@ -31,8 +31,19 @@ jobs:
             git config --unset-all http.extraheader
           fi
           git rev-parse --short HEAD
-          git submodule update --init --recursive
+          git submodule update --init vendor/noble-hashes
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
+
+      - name: Build pinned BLAKE3 dependency from verified source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -f vendor/noble-hashes/src/blake3.ts
+          test -f vendor/noble-hashes/package-lock.json
+          npm ci --prefix vendor/noble-hashes --ignore-scripts --no-audit --no-fund
+          npm run build --prefix vendor/noble-hashes
+          test -f vendor/noble-hashes/blake3.js
+          node --check vendor/noble-hashes/blake3.js
 
       - name: Verify Python
         shell: bash
@@ -54,4 +65,5 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          node --check backend/evidence/ledger.js
           node --test tests/evidence-ledger.test.js
