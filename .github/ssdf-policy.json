@@ -29,7 +29,10 @@
     "credentials_allowed": false
   },
   "required_control_artifacts": [
-    "compliance/ssdf-operating-controls-v1.0.md"
+    "compliance/ssdf-operating-controls-v1.0.md",
+    "compliance/ssdf-threat-model-gitsovereign-v1.0.md",
+    "compliance/ssdf-vulnerability-response-v1.0-DRAFT.md",
+    "compliance/third-party-component-inventory-v1.0.json"
   ],
   "required_guard_scripts": [
     "scripts/check_no_secrets.sh",
