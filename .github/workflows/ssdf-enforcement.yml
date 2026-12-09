@@ -60,6 +60,13 @@ jobs:
           test -f vendor/noble-hashes/blake3.js
           node --check vendor/noble-hashes/blake3.js
 
+      - name: Enforce repository secret and policy-RNG guards
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/check_no_secrets.sh
+          bash scripts/check_no_rng_in_policy.sh
+
       - name: Validate watchdog syntax
         shell: bash
         run: |
