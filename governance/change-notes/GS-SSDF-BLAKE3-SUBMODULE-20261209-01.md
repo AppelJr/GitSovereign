@@ -99,3 +99,24 @@ Only with explicit Human Owner instruction:
 - Merge, deployment, and provider activation: **NOT PERFORMED**.
 
 Do not mark the repair green until the corrected Actions jobs complete and the ledger tests execute successfully.
+
+
+## Validation receipt — PR head bd4656eb375f06f6f282fa6f58b869fa9f925a29
+
+GitHub Actions ran against the PR head after the corrective workflow changes:
+- CI run `48423336072`: **PASS**. The build step passed, OpenAI provider lane tests passed, and the BLAKE3-512 evidence-ledger test step passed.
+- Python CI run `48423336062`: **PASS**.
+- Quart App CI run `48423336714`: **PASS**.
+- SSDF Enforcement run `48423336089`: **FAIL / POLICY BLOCKED**, not a BLAKE3 failure. Submodule pin verification, TypeScript build, watchdog syntax, four watchdog unit tests, and all twelve evidence-ledger tests passed. The final SSDF policy evaluation returned `SSDF_WATCHDOG_RESULT=BLOCKED` under draft policy `0.1.0-DRAFT`, with required tasks marked `UNPROVEN`, `BLOCKED`, or `NOT_RUN`. The fail-closed workflow correctly exited nonzero.
+- BLAKE3 official empty-input digest test: **PASS**.
+- BLAKE3-512 output-length assertion: **PASS**.
+- Evidence-ledger suite: **12 passed, 0 failed**.
+- OpenAI provider suite: **8 passed, 0 failed**.
+
+The BLAKE3 module-resolution defect is resolved and its tests execute successfully. Overall SSDF compliance is not certified; the watchdog's outstanding policy evidence remains a separate blocker. No task states were altered to force a pass.
+
+Latest observed PR state at receipt time:
+- PR #3 remains **OPEN** and **NOT MERGED**.
+- GitHub reports `mergeable=true` but `mergeable_state=unstable`.
+- Main/default branch writes: **NONE**.
+- Deployment and provider activation: **NOT PERFORMED**.
