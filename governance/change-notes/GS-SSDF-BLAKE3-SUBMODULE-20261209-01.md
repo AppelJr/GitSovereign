@@ -1,80 +1,101 @@
-# Change Note — SSDF BLAKE3 submodule checkout repair
+# Change Note — BLAKE3 dependency build and CI repair
 
 - **Change ID:** GS-SSDF-BLAKE3-SUBMODULE-20261209-01
-- **Status:** APPLIED — CI VERIFICATION REQUIRED
-- **Human authorization:** Explicitly accepted and authorized in this conversation by Human Owner Appel420 / AppelJr.
-- **GitHub account constraint:** AppelJr only. All GitHub operations for this change used the AppelJr connection.
+- **Status:** APPLIED — RUNTIME VERIFICATION PENDING
+- **Human authorization:** Explicitly accepted and authorized by Human Owner Appel420 / AppelJr in this conversation.
+- **GitHub account:** AppelJr only.
 - **Repository:** `AppelJr/GitSovereign`
-- **Working branch:** `provider/openai-lane-v1.0.0`
-- **Protected/default branch:** `main` — read-only; no writes.
+- **Branch:** `provider/openai-lane-v1.0.0`
+- **Base:** `main` (read-only; no direct writes)
 - **PR:** https://github.com/AppelJr/GitSovereign/pull/3
-- **Machine-side owner key:** NOT_VERIFIED; no separate cryptographic Machine Owner challenge was performed or claimed.
+- **Machine Owner cryptographic challenge:** NOT_VERIFIED. No separate Machine Owner key proof is claimed.
 
-## Failure and diagnosis
+## Observed failure and corrected diagnosis
 
-The SSDF workflow performed a native shallow checkout of the exact Git commit but did not initialize Git submodules before running `tests/evidence-ledger.test.js`. The ledger imports `../../vendor/noble-hashes/blake3.js`, which is provided by the repository's `vendor/noble-hashes` Git submodule.
+The original CI error was `MODULE_NOT_FOUND: ../../vendor/noble-hashes/blake3.js`.
 
-Repository evidence:
-- `.gitmodules` maps `vendor/noble-hashes` to `https://github.com/paulmillr/noble-hashes.git`.
-- The repository pins the submodule to `c8d739c12a1cde9b4431b3f3115a3fa2282479dc`.
-- The regular CI workflow already initializes the submodule and checks that exact pin.
-- The failing SSDF workflow did neither. Its checkout therefore left the submodule uninitialized, producing Node.js `MODULE_NOT_FOUND`.
+The first repair attempt added submodule initialization and checked for a root-level `blake3.js`. Actual GitHub Actions logs disproved the initial assumption that the submodule was simply uninitialized:
+- The pinned submodule was successfully cloned and checked out at `c8d739c12a1cde9b4431b3f3115a3fa2282479dc`.
+- The pinned upstream tree contains `src/blake3.ts`, `tsconfig.json`, and `package-lock.json`.
+- It does **not** contain the generated root-level `blake3.js` file in the Git commit.
+- The upstream package manifest exports `./blake3.js`, and its `build` script runs TypeScript compilation to generate that file from `src`.
 
-## Authorized scope
+Therefore the actual defect was an omitted dependency build step, not a missing submodule checkout or an incorrect BLAKE3 algorithm.
 
-Only `.github/workflows/ssdf-enforcement.yml` and this change note were changed, on the existing provider lane. No ledger implementation, BLAKE3 source, test assertions, other provider lane, credentials, permissions, or default branch was changed.
+## Applied scope
 
-## Before state
+Only these repository files were changed on the authorized branch:
+1. `.github/workflows/ci.yml`
+2. `.github/workflows/ssdf-enforcement.yml`
+3. This change note.
 
-- Workflow blob SHA: `0bea7aa46685d541d48551a4a7b4563fa661dadf`
-- Workflow did exact-SHA checkout but omitted `git submodule update --init --recursive` and the submodule pin check.
-- Supplied SSDF CI log: FAIL — Node.js could not resolve `vendor/noble-hashes/blake3.js`; tests did not execute.
+No BLAKE3 source, ledger implementation, hash algorithm, test assertions, provider adapter, credentials, or branch protection settings were changed by this repair. No other provider lane was changed.
 
-## Applied state
+## Workflow changes
 
-Workflow commit:
-- `002cd4b3688fdf394c6150491bf1e8f6b5a5cb64`
+Both workflows now:
+1. Initialize only `vendor/noble-hashes` (the nested ACVP test-vector submodule is not required by the ledger runtime).
+2. Verify the exact submodule commit `c8d739c12a1cde9b4431b3f3115a3fa2282479dc`.
+3. Verify the pinned source file and lockfile exist.
+4. Run `npm ci --prefix vendor/noble-hashes --ignore-scripts --no-audit --no-fund`, using the pinned submodule lockfile.
+5. Run the submodule's declared `npm run build` TypeScript build.
+6. Require the generated `vendor/noble-hashes/blake3.js` and run `node --check` on it.
+7. Only then execute the BLAKE3-512 evidence-ledger tests.
 
-New workflow blob SHA:
-- `ab1e0082c72b0468c1c3e3c20168a3aa37b06693`
+No SHA-256 fallback, local hand-written BLAKE3, placeholder, or test bypass was introduced.
 
-The workflow now has a dedicated fail-closed step immediately after the exact-SHA checkout:
-1. Runs `git submodule update --init --recursive`.
-2. Reads the checked-out submodule HEAD.
-3. Requires exact equality with `c8d739c12a1cde9b4431b3f3115a3fa2282479dc`.
-4. Requires `vendor/noble-hashes/blake3.js` to exist.
-5. Exits nonzero on any mismatch or missing file.
+## Commits and exact file identities
 
-No hash algorithm substitution or dependency download workaround was introduced.
+Initial incomplete attempt:
+- SSDF workflow commit: `002cd4b3688fdf394c6150491bf1e8f6b5a5cb64`
+- Its runtime validation failed because the generated JS artifact was absent. This attempt is superseded by the correction below.
 
-## Diff summary
+Corrective workflow commits:
+- CI workflow commit: `acba747df4b73d4eb99eef7a9ed2fde472219a28`
+- SSDF workflow commit: `dbc9f2f4481f5d5884415f68ad7a56b3cd559394`
 
-Added one workflow step to initialize the pinned BLAKE3 submodule, verify its exact commit, and verify the required module file before the evidence-ledger test step.
+Pre-correction file blob SHAs:
+- `.github/workflows/ci.yml`: `0eebae97b2ca8be2f270c5af685108347763edfc`
+- `.github/workflows/ssdf-enforcement.yml`: `ab1e0082c72b0468c1c3e3c20168a3aa37b06693`
+
+The latest branch head and new workflow blob SHAs will be read from GitHub after this note update and recorded in the next validation receipt.
+
+## Actual failed-run evidence
+
+On the preceding branch head `abd05633bad77b07ce7693ba50a871bed94e09b3`, GitHub Actions evaluated the PR merge ref `03dfd4b39b20c1183d3259b90b29022e7775f794`:
+- SSDF run `48422704681`: FAIL at the generated-file existence check. The source submodule clone and pin checkout succeeded; watchdog and ledger steps were skipped.
+- CI run `48422704736`: OpenAI provider tests PASS (8/8); BLAKE3 ledger test FAIL before assertions because generated `blake3.js` did not exist.
+- Python CI: PASS.
+- Quart App CI: PASS.
+
+These are recorded as failures, not as successful validation.
 
 ## Undo
 
-Only on `provider/openai-lane-v1.0.0`, and only after explicit Human Owner instruction:
-1. Restore `.github/workflows/ssdf-enforcement.yml` to its exact pre-change content from blob `0bea7aa46685d541d48551a4a7b4563fa661dadf`.
-2. Preserve this change note and Git history; do not force-push or reset shared history.
-3. If the workflow has newer edits, stop and reconcile rather than overwriting them.
-4. Re-run CI after any rollback; do not infer status from an earlier run.
+Only with explicit Human Owner instruction:
+1. Restore `.github/workflows/ci.yml` to the pre-correction blob `0eebae97b2ca8be2f270c5af685108347763edfc`.
+2. Restore `.github/workflows/ssdf-enforcement.yml` to the pre-correction blob `ab1e0082c72b0468c1c3e3c20168a3aa37b06693`.
+3. Preserve this note and all Git history; never force-push or reset shared history.
+4. If either workflow has subsequent edits, stop and reconcile instead of overwriting.
+5. Re-run CI after rollback.
 
 ## Redo
 
-Only after explicit Human Owner instruction:
-1. Reapply the exact submodule initialization and pin-verification step recorded in commit `002cd4b3688fdf394c6150491bf1e8f6b5a5cb64`.
-2. Preserve all unrelated current workflow changes.
-3. Run the SSDF workflow and record the new run and commit identifiers.
+Only with explicit Human Owner instruction:
+1. Reapply the two workflow changes from commits `acba747df4b73d4eb99eef7a9ed2fde472219a28` and `dbc9f2f4481f5d5884415f68ad7a56b3cd559394`.
+2. Preserve unrelated edits.
+3. Run both workflows and record their actual run IDs, logs, and results.
 
-## Validation
+## Validation state
 
-- GitHub workflow file update on the authorized branch: **PASS** (commit SHA returned by GitHub).
-- Change note creation: **PENDING at time of workflow commit**.
-- Submodule initialization in an actual GitHub Actions run: **NOT_RUN / PENDING**.
-- Submodule pin verification in GitHub Actions: **NOT_RUN / PENDING**.
-- BLAKE3 ledger test suite after repair: **NOT_RUN / PENDING**.
-- SSDF watchdog tests and execution after repair: **NOT_RUN / PENDING**.
+- Workflow file updates accepted by GitHub on the authorized branch: **PASS**.
+- Source submodule exact pin observed in prior Actions run: **PASS**.
+- Source-only diagnosis verified against pinned upstream tree and package manifest: **PASS**.
+- Actual `npm ci` plus TypeScript build in Actions after corrective commits: **NOT_RUN / PENDING**.
+- Generated BLAKE3 module validation after corrective commits: **NOT_RUN / PENDING**.
+- BLAKE3-512 evidence-ledger tests after corrective commits: **NOT_RUN / PENDING**.
+- SSDF watchdog tests and policy execution after corrective commits: **NOT_RUN / PENDING**.
 - Main/default branch writes: **NONE**.
-- Merge/deployment/provider activation: **NOT AUTHORIZED / NOT PERFORMED**.
+- Merge, deployment, and provider activation: **NOT PERFORMED**.
 
-The repair addresses the observed checkout defect. It is not marked PASS for runtime validation until GitHub Actions executes the changed workflow successfully.
+Do not mark the repair green until the corrected Actions jobs complete and the ledger tests execute successfully.
