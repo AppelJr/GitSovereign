@@ -98,3 +98,26 @@ These results establish only the specific repository controls and tests listed a
 ## Status
 
 **PHASE 1 APPLIED — CI VALIDATED; OVERALL SSDF BLOCKED.**
+
+## Additional control artifacts and second validation
+
+Additional artifacts:
+- Threat model: `compliance/ssdf-threat-model-gitsovereign-v1.0.md`, commit `10f74dcbe402fa6b44e80d2319d6ceec19230ed9`.
+- Vulnerability response policy draft: `compliance/ssdf-vulnerability-response-v1.0-DRAFT.md`, commit `59b035effa15285639d3496bbd8c0355ce9b6baa`.
+- Third-party component inventory: `compliance/third-party-component-inventory-v1.0.json`, commit `762afdcf5957cd47e35a13b1fc4bc2c9f8367c83`.
+- Policy now requires all four control artifacts in the executable control gate: `5dff87aeeccdcb7be0165ea546397ad5110af963`.
+
+Second validation at PR head `5dff87aeeccdcb7be0165ea546397ad5110af963`:
+- CI run [48425569827](https://github.com/AppelJr/GitSovereign/actions/runs/48425569827): SUCCESS.
+- Python CI run [48425569846](https://github.com/AppelJr/GitSovereign/actions/runs/48425569846): SUCCESS.
+- Quart App CI run [48425569843](https://github.com/AppelJr/GitSovereign/actions/runs/48425569843): SUCCESS.
+- SSDF Enforcement PR run [48425569873](https://github.com/AppelJr/GitSovereign/actions/runs/48425569873): final watchdog BLOCKED; all preceding steps PASS.
+- SSDF Enforcement push run [48425563265](https://github.com/AppelJr/GitSovereign/actions/runs/48425563265): same result; duplicate event execution, not a separate policy outcome.
+
+The control gate reported all four required control artifacts present, both guard scripts present, both workflows read-only/no-bypass, and all four guard-to-workflow invocations wired. The secret scanner emitted `SECRET_SCAN_RESULT=PASS`; the policy RNG guard passed. Python watchdog regression suite: 8 passed, 0 failed. Evidence-ledger suite: 12 passed, 0 failed.
+
+The threat model, vulnerability-response policy, and component inventory are draft/partial artifacts. They do not prove independent review, active PSIRT operations, supplier license/advisory clearance, SBOM generation, endpoint posture, or production provenance.
+
+## Status
+
+**PHASE 1 REPOSITORY CONTROLS: CI-VERIFIED. OVERALL SSDF: BLOCKED.**
