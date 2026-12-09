@@ -11,3 +11,10 @@ This repository participates in `SOVEREIGNTY_COMPANY_PIPES/1.0`. This is a share
 - LOCAL/HYBRID/ONLINE require explicit policy and per-lane egress allowlists.
 
 No pipe is marked live by this file. Unknown identity, missing contracts, failed syntax/tests, stale source SHA, or missing authorization means DENY.
+
+
+## Current Genesis / GateOne handoff boundary
+
+Genesis v3 now defines the BLAKE3-512 + ML-DSA-87 task envelope. GateOne verifies that envelope and can issue a short-lived signed authorization receipt after an ALLOW decision when an owner-controlled signer callback is supplied. Sovereignty-AI-Gate verifies the receipt and applies its task-bound route policy. DevAssist420 has a local receipt verifier and one-use replay ledger.
+
+Git-Sovereign does not yet contain a Git operation adapter or receipt verifier. The contract remains **BLOCKED** for all Git operations. The BLAKE3-512 evidence ledger is implemented, but it is not a substitute for GateOne authorization or an immutable SCAR/Merkle anchor.

@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { EvidenceLedger, canonicalJSON, canonicalHash } = require('../backend/evidence/ledger');
+const { blake3 } = require('../vendor/noble-hashes/blake3.js');
 
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'git-sovereign-ledger-'));
@@ -16,6 +17,14 @@ function fixture(t) {
 test('canonical JSON sorts object keys recursively', () => {
   assert.equal(canonicalJSON({ z: 1, a: { y: 2, b: 3 } }), '{"a":{"b":3,"y":2},"z":1}');
   assert.equal(canonicalHash({ a: 1, b: 2 }), canonicalHash({ b: 2, a: 1 }));
+});
+
+test('BLAKE3 implementation matches the official empty-input digest and emits 512 bits', () => {
+  const digest256 = Buffer.from(blake3(new Uint8Array(), { dkLen: 32 })).toString('hex');
+  const digest512 = Buffer.from(blake3(new Uint8Array(), { dkLen: 64 })).toString('hex');
+  assert.equal(digest256, 'af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262');
+  assert.equal(digest512.length, 128);
+  assert.match(canonicalHash({}), /^blake3-512:[0-9a-f]{128}$/);
 });
 
 test('rejects unsupported and circular JSON values', () => {
@@ -31,7 +40,7 @@ test('creates a private ledger and appends a hash-chained event', (t) => {
   const first = ledger.append({ who: 'test', what: 'create', result: 'PASS' });
   assert.equal(first.sequence, 1);
   assert.equal(first.previous_hash, null);
-  assert.match(first.event_hash, /^sha256:[0-9a-f]{64}$/);
+  assert.match(first.event_hash, /^blake3-512:[0-9a-f]{128}$/);
   assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   assert.deepEqual(ledger.verifyDetailed(), { valid: true, count: 1, head_hash: first.event_hash });
 });
