@@ -70,9 +70,11 @@ Git-Sovereign/
 
 ## Implementation Status
 
-**BLOCKED.**
+**PARTIALLY IMPLEMENTED — Git operations remain BLOCKED.**
 
-The repository root currently contains documentation and SCAR artifacts but no reviewable source adapter API. This branch records the integration contract without inventing a new executable Git implementation. The adapter remains BLOCKED until the source module and tests are restored or identified.
+The append-only evidence ledger is executable and now uses BLAKE3-512 with a pinned noble-hashes source commit and known-vector tests. It verifies canonical serialization, sequence, previous-hash linkage, tamper detection, lock handling, and private file permissions.
+
+The Git operation adapter API is still absent. No repository operation is claimed live, and the BLAKE3 ledger is not a signature, Merkle proof, remote anchor, or authorization authority. The adapter remains BLOCKED until a real GateOne receipt verifier, operation-specific capabilities, path allowlists, and end-to-end tests exist.
 
 A contract that pretends to be implemented is worse than one that admits the source is missing. BLOCKED forces the restore before anyone routes through it.
 
