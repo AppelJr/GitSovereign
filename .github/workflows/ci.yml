@@ -48,3 +48,4 @@ jobs:
           node --version
           node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 20 || (major === 20 && minor < 19)) process.exit(1)'
           node --test tests/evidence-ledger.test.js
+          node --test tests/openai-provider-lane.test.js
