@@ -33,8 +33,17 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          git submodule update --init --recursive
+          test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
           echo "CHECKOUT_MODE=native-git"
           echo "FULL_SHA=${GITHUB_SHA}"
+          echo "NOBLE_HASHES_SUBMODULE=PINNED"
+
+      - name: Build pinned noble-hashes BLAKE3 module
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/build_noble_hashes.sh
 
       - name: Validate watchdog syntax
         shell: bash
