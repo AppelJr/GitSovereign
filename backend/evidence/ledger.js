@@ -1,10 +1,10 @@
 'use strict';
 
 // Git-Sovereign evidence ledger.
-// Append-only JSONL with canonical SHA-256 hash chaining. This is an
+// Append-only JSONL with canonical BLAKE3-512 hash chaining. This is an
 // integrity mechanism, not a signature, remote anchor, or authorization system.
 
-const crypto = require('node:crypto');
+const { blake3 } = require('../../vendor/noble-hashes/blake3.js');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -47,7 +47,8 @@ function canonicalJSON(value) {
 }
 
 function canonicalHash(value) {
-  return `sha256:${crypto.createHash('sha256').update(canonicalJSON(value), 'utf8').digest('hex')}`;
+  const digest = blake3(new TextEncoder().encode(canonicalJSON(value)), { dkLen: 64 });
+  return `blake3-512:${Buffer.from(digest).toString('hex')}`;
 }
 
 function safeOpenLedger(filePath) {
@@ -112,7 +113,7 @@ class EvidenceLedger {
       if (event.previous_hash !== previousHash) {
         return { valid: false, count: records.length, failed_sequence: index + 1, error: 'PREVIOUS_HASH_MISMATCH' };
       }
-      if (typeof suppliedHash !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(suppliedHash)) {
+      if (typeof suppliedHash !== 'string' || !/^blake3-512:[0-9a-f]{128}$/.test(suppliedHash)) {
         return { valid: false, count: records.length, failed_sequence: index + 1, error: 'EVENT_HASH_FORMAT_INVALID' };
       }
       let calculated;
