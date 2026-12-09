@@ -52,6 +52,7 @@ Git-Sovereign/
 ├── README.md                          ← this file
 ├── docs/
 │   ├── PARALLEL12_ADAPTER_CONTRACT.md ← the integration contract
+│   └── CRYPTO_PROFILE.md              ← BLAKE3-512 ledger profile
 │   └── FIX_DEVICE_ID_FORMAT.md
 ├── integration/
 │   └── sovereignty-pipes/             ← ten-pipe shared integration contract
