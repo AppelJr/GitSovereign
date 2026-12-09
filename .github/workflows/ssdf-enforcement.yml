@@ -67,6 +67,13 @@ jobs:
           bash scripts/check_no_secrets.sh
           bash scripts/check_no_rng_in_policy.sh
 
+      - name: Validate SSDF control inventory and guard wiring
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile scripts/ssdf_control_gate.py
+          python3 scripts/ssdf_control_gate.py
+
       - name: Validate watchdog syntax
         shell: bash
         run: |
