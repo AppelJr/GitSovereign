@@ -33,8 +33,41 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          git submodule update --init --recursive
+          test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
           echo "CHECKOUT_MODE=native-git"
           echo "FULL_SHA=${GITHUB_SHA}"
+          echo "NOBLE_HASHES_SUBMODULE=PINNED"
+
+      - name: Build pinned noble-hashes BLAKE3 module
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/build_noble_hashes.sh
+
+      - name: Initialize and verify pinned BLAKE3 source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git submodule update --init vendor/noble-hashes
+          expected="c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
+          actual="$(git -C vendor/noble-hashes rev-parse HEAD)"
+          test "${actual}" = "${expected}" || {
+            echo "BLAKE3_SUBMODULE_PIN_MISMATCH expected=${expected} actual=${actual}" >&2
+            exit 1
+          }
+          test -f vendor/noble-hashes/src/blake3.ts
+          test -f vendor/noble-hashes/package-lock.json
+          echo "BLAKE3_SOURCE_SUBMODULE=${actual}"
+
+      - name: Build pinned BLAKE3 dependency from verified source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npm ci --prefix vendor/noble-hashes --ignore-scripts --no-audit --no-fund
+          npm run build --prefix vendor/noble-hashes
+          test -f vendor/noble-hashes/blake3.js
+          node --check vendor/noble-hashes/blake3.js
 
       - name: Initialize and verify pinned BLAKE3 source
         shell: bash

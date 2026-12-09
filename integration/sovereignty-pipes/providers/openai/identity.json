@@ -1,0 +1,16 @@
+{
+  "participant_id": "openai-api",
+  "company": "OpenAI",
+  "provider_id": "openai",
+  "connector_id": "openai-responses",
+  "contract_version": "1.0.0",
+  "classification": "UNTRUSTED_PROPOSAL",
+  "credential_scope": "openai_api_only",
+  "memory_namespace": "openai",
+  "policy_scope": "openai_policy",
+  "execution_authority": false,
+  "automatic_fallback": false,
+  "network_mode": "DISABLED",
+  "endpoint": "https://api.openai.com/v1/responses",
+  "status": "IMPLEMENTED_OFFLINE_ONLY_NOT_ACTIVATED"
+}

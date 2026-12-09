@@ -17,9 +17,13 @@
       "id": "pipe-01",
       "company": "OpenAI",
       "provider": "openai",
-      "adapter_id": "openai",
+      "adapter_id": "openai-responses",
       "isolation_scope": "openai",
-      "state": "ADAPTER_BINDING_REQUIRED"
+      "state": "IMPLEMENTED_OFFLINE_ONLY_NOT_ACTIVATED",
+      "adapter_path": "integration/sovereignty-pipes/providers/openai/adapter.js",
+      "credential_scope": "openai_api_only",
+      "automatic_fallback": false,
+      "execution_authority": false
     },
     {
       "id": "pipe-02",
