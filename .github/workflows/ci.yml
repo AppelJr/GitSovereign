@@ -34,6 +34,31 @@ jobs:
           git submodule update --init --recursive
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 
+      - name: Build pinned BLAKE3 dependency from verified source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -f vendor/noble-hashes/src/blake3.ts
+          test -f vendor/noble-hashes/package-lock.json
+          npm ci --prefix vendor/noble-hashes --ignore-scripts --no-audit --no-fund
+          npm run build --prefix vendor/noble-hashes
+          test -f vendor/noble-hashes/blake3.js
+          node --check vendor/noble-hashes/blake3.js
+
+      - name: Enforce repository secret and policy-RNG guards
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/check_no_secrets.sh
+          bash scripts/check_no_rng_in_policy.sh
+
+      - name: Validate SSDF control inventory and guard wiring
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile scripts/ssdf_control_gate.py
+          python3 scripts/ssdf_control_gate.py
+
       - name: Verify Python
         shell: bash
         run: |
