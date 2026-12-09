@@ -31,6 +31,8 @@ jobs:
             git config --unset-all http.extraheader
           fi
           git rev-parse --short HEAD
+          git submodule update --init --recursive
+          test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 
       - name: Verify Python
         shell: bash
@@ -38,3 +40,11 @@ jobs:
           set -Eeuo pipefail
           python3 --version
           python3 -m pip install --upgrade pip
+
+      - name: Verify Node.js and BLAKE3-512 evidence ledger
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --version
+          node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 20 || (major === 20 && minor < 19)) process.exit(1)'
+          node --test tests/evidence-ledger.test.js
