@@ -29,7 +29,22 @@ authorization authority and must not be invoked directly by the model router.
 
 ## Implementation status
 
-The current repository root contains documentation and SCAR artifacts but no
-reviewable source adapter API. This branch records the integration contract
-without inventing a new executable Git implementation. The adapter remains
-BLOCKED until the source module and tests are restored or identified.
+The repository contains a reviewable BLAKE3-512 append-only evidence ledger in `backend/evidence/ledger.js`, with known-vector and tamper-detection tests. The ledger is an integrity hash chain, not a signature, Merkle proof, remote anchor, or authorization system.
+
+The Git operation adapter API is still absent. This branch does not invent Git execution endpoints or claim a working repository-operation adapter. Git operations remain **BLOCKED** until the real adapter is restored or implemented with task-bound GateOne receipt verification, path allowlists, operation-specific capabilities, and independent tests.
+
+
+## GateOne receipt profile
+
+Git-Sovereign must accept only a GateOne-issued `sovereignty.gate.authorization.v1` receipt with:
+
+- BLAKE3-512 digest over the canonical unsigned receipt.
+- ML-DSA-87 signature over the 64-byte digest.
+- Issuer `gateone`, audience `git-sovereign`, task ID, authorization ID, actor ID, capability ID, explicit scopes, policy hash, issue time, and expiry.
+- One-use replay protection per authorization ID and audience.
+
+Genesis provenance is not authorization. A Genesis approval ID, a caller-supplied boolean, or an object exposing `isValidFor()` is not a verified Gate receipt. Git-Sovereign must not issue or modify authority receipts.
+
+## Evidence boundary
+
+The ledger now hashes canonical event bodies with BLAKE3-512 and verifies sequence and previous-hash linkage. It does not sign events, create a Merkle tree, or remotely anchor the head. Those are separate SCAR requirements and must not be inferred from a passing hash-chain test.
