@@ -23,6 +23,12 @@ jobs:
           git submodule update --init --recursive
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 
+      - name: Build pinned noble-hashes BLAKE3 module
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/build_noble_hashes.sh
+
       - name: Diagnose runner and labels
         shell: bash
         run: |

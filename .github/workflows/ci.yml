@@ -34,16 +34,11 @@ jobs:
           git submodule update --init vendor/noble-hashes
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 
-      - name: Build pinned BLAKE3 dependency from verified source
+      - name: Build pinned noble-hashes BLAKE3 module
         shell: bash
         run: |
           set -Eeuo pipefail
-          test -f vendor/noble-hashes/src/blake3.ts
-          test -f vendor/noble-hashes/package-lock.json
-          npm ci --prefix vendor/noble-hashes --ignore-scripts --no-audit --no-fund
-          npm run build --prefix vendor/noble-hashes
-          test -f vendor/noble-hashes/blake3.js
-          node --check vendor/noble-hashes/blake3.js
+          bash scripts/build_noble_hashes.sh
 
       - name: Verify Python
         shell: bash
