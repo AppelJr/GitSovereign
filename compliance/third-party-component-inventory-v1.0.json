@@ -1,0 +1,35 @@
+{
+  "schema": "ssdf-third-party-component-inventory/v1",
+  "repository": "AppelJr/GitSovereign",
+  "inventory_version": "1.0.0-DRAFT",
+  "status": "PARTIAL_NOT_AUDITED",
+  "components": [
+    {
+      "component_id": "noble-hashes-vendored",
+      "name": "@noble/hashes",
+      "upstream": "https://github.com/paulmillr/noble-hashes",
+      "source_type": "git_submodule",
+      "source_path": "vendor/noble-hashes",
+      "pinned_commit": "c8d739c12a1cde9b4431b3f3115a3fa2282479dc",
+      "package_version_observed_in_ci": "2.5.0",
+      "lockfile": "vendor/noble-hashes/package-lock.json",
+      "build_command": "npm ci --prefix vendor/noble-hashes --ignore-scripts --no-audit --no-fund && npm run build --prefix vendor/noble-hashes",
+      "runtime_use": "BLAKE3 evidence-ledger hash implementation",
+      "license_status": "NOT_INDEPENDENTLY_VERIFIED",
+      "advisory_status": "NOT_CHECKED_IN_THIS_INVENTORY",
+      "sbom_status": "NOT_GENERATED",
+      "supplier_attestation_status": "NOT_PROVIDED",
+      "source_pin_verification": "CI_VERIFIED",
+      "build_verification": "CI_VERIFIED",
+      "review_status": "PENDING_INDEPENDENT_REVIEW",
+      "notes": "Exact source pin and build were observed in GitHub Actions. These checks do not establish license clearance, vulnerability-free status, supplier assurance, or reproducible release provenance."
+    }
+  ],
+  "required_follow_up": [
+    "Verify the upstream license file and preserve required notices.",
+    "Run dependency advisory review against the pinned revision and lockfile.",
+    "Generate and retain an SBOM for the release candidate.",
+    "Record transitive dependency inventory and provenance.",
+    "Obtain independent component review and record disposition."
+  ]
+}
