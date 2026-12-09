@@ -111,10 +111,6 @@
       ],
       "role": "task_bound_policy_decision"
     },
-    "council": {
-      "role": "evaluation_only",
-      "authority": false
-    },
     "execution": {
       "components": [
         "registered_company_adapters"
