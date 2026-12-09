@@ -20,6 +20,8 @@ jobs:
           git fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach "${GITHUB_SHA}"
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          git submodule update --init --recursive
+          test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 
       - name: Diagnose runner and labels
         shell: bash
@@ -42,3 +44,11 @@ jobs:
           test -f docs/PARALLEL12_ADAPTER_CONTRACT.md
           test -f README.md
           echo "SOVEREIGN_CONTRACTS=PRESENT"
+
+      - name: Verify BLAKE3-512 evidence ledger on sovereign runner
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --version
+          node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 20 || (major === 20 && minor < 19)) process.exit(1)'
+          node --test tests/evidence-ledger.test.js
