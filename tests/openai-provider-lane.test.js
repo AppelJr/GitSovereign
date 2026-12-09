@@ -52,7 +52,7 @@ test('rejects credential-like strings in prompt content', () => {
   const { adapter } = fixture();
   assert.throws(() => adapter.buildRequest({
     model: 'gpt-6',
-    messages: [{ role: 'user', content: 'OPENAI_API_KEY=sk-proj-this-is-not-a-real-key-but-is-key-shaped' }]
+    messages: [{ role: 'user', content: 'OPENAI_API_KEY=' + 'sk-proj-' + 'this-is-not-a-real-key-but-is-key-shaped' }]
   }), /Credential-like/);
 });
 
