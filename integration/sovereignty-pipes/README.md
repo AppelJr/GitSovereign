@@ -21,3 +21,7 @@ The OpenAI Responses API adapter now exists at `providers/openai/adapter.js`, wi
 Genesis v3 defines the BLAKE3-512 + ML-DSA-87 task envelope. GateOne verifies that envelope and can issue a short-lived signed authorization receipt after an ALLOW decision when an owner-controlled signer callback is supplied. Sovereignty-AI-Gate verifies the receipt and applies its task-bound route policy. DevAssist420 has a local receipt verifier and one-use replay ledger.
 
 Git-Sovereign does not yet contain a Git operation adapter or receipt verifier. The contract remains **BLOCKED** for all Git operations. The BLAKE3-512 evidence ledger is implemented, but it is not a substitute for GateOne authorization or an immutable SCAR/Merkle anchor.
+
+## Dual-owner change governance
+
+All repository participants are bound by [Dual-Owner, Lane-Isolated Change Governance](../../governance/DUAL-OWNER-CHANGE-CONTROL.md). Repository access is capability, not permission. The default is no action without explicit task-scoped authorization. Each agent stays on its own branch; protected/default branches are never write targets. Every mutation requires a two-sided review record with the exact before/after state, diff, undo, redo, validation evidence, and Human Owner acceptance. This PR's scope is limited to the OpenAI lane and the governance contract; it does not authorize merge, main-branch changes, or live provider activation.
