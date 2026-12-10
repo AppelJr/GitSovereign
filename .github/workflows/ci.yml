@@ -31,6 +31,14 @@ jobs:
             git config --unset-all http.extraheader
           fi
           git rev-parse --short HEAD
+          git submodule update --init vendor/noble-hashes
+          test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
+
+      - name: Build pinned noble-hashes BLAKE3 module
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/build_noble_hashes.sh
 
       - name: Verify Python
         shell: bash
@@ -38,3 +46,19 @@ jobs:
           set -Eeuo pipefail
           python3 --version
           python3 -m pip install --upgrade pip
+
+      - name: Verify OpenAI provider lane contract
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --version
+          node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 20 || (major === 20 && minor < 19)) process.exit(1)'
+          node --check integration/sovereignty-pipes/providers/openai/adapter.js
+          node --test tests/openai-provider-lane.test.js
+
+      - name: Verify BLAKE3-512 evidence ledger
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check backend/evidence/ledger.js
+          node --test tests/evidence-ledger.test.js
