@@ -106,6 +106,7 @@ jobs:
               "scripts/check_no_secrets.sh",
               "scripts/check_no_rng_in_policy.sh",
               "tests/test_check_no_secrets.sh",
+              "tests/test_check_no_rng_in_policy.sh",
               "tests/test_ssdf_watchdog.py",
           ]
 
