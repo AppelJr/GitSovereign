@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Heuristic credential-pattern scanner for tracked source/configuration files.
+# Heuristic credential-pattern scanner for first-party source/configuration files; vendor source is commit-pinned.
 # This is a detection guard, not a secret manager or proof of credential absence.
 set -Eeuo pipefail
 
@@ -18,6 +18,7 @@ set +e
 MATCHES="$(grep -rniE \
   --exclude-dir=.git \
   --exclude-dir=node_modules \
+  --exclude-dir=vendor \
   --include='*.js' --include='*.mjs' --include='*.cjs' \
   --include='*.ts' --include='*.tsx' --include='*.py' \
   --include='*.json' --include='*.yaml' --include='*.yml' \
