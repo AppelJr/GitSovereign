@@ -44,7 +44,7 @@ No role may grant itself authority. A coordinator, model, CI job, checklist, or 
 
 ### 3.3 Secret and policy guards
 
-- `scripts/check_no_secrets.sh` scans selected source/configuration extensions for credential-like patterns. It is heuristic detection, not secret-management enforcement or proof that no secret exists.
+- `scripts/check_no_secrets.sh` scans selected first-party source/configuration extensions for credential-like patterns. It excludes `vendor/` because the noble-hashes submodule is separately commit-pinned and its upstream test vectors contain intentional password literals. It is heuristic detection, not secret-management enforcement or proof that no secret exists.
 - `scripts/check_no_rng_in_policy.sh` checks the currently declared policy/evidence paths for selected non-cryptographic random APIs. Its scope is limited to those paths and patterns.
 - Both guards must exit nonzero on detected violations or scanner execution errors. A clean result is valid only when the scanner actually executed.
 - CI must run the guard regression test before relying on the secret scanner result.
