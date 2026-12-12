@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420]
+    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, "fix/**"]
   pull_request:
     branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420]
   workflow_dispatch:
@@ -40,6 +40,12 @@ jobs:
         run: |
           set -Eeuo pipefail
           bash scripts/build_noble_hashes.sh
+
+      - name: Test secret scanner fail-closed behavior
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash tests/test_check_no_secrets.sh
 
       - name: Enforce repository secret and policy-RNG guards
         shell: bash
