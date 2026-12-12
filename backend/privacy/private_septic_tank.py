@@ -159,6 +159,20 @@ class PrivateSepticTank:
 
     def _initialize(self, boundary_secret: str) -> None:
         with self._lock, self._connection() as conn:
+            existing_tables = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            ).fetchall()
+            existing_names = {row[0] for row in existing_tables}
+            if existing_names and "tank_meta" not in existing_names:
+                raise BoundaryViolation("database contains an unrecognized schema")
+            if "tank_meta" in existing_names:
+                meta = dict(conn.execute("SELECT key,value FROM tank_meta").fetchall())
+                required = {"tank_meta", "waste_records", "tank_sequence"}
+                if not required.issubset(existing_names) or not meta:
+                    raise BoundaryViolation("database schema is incomplete")
+            else:
+                meta = {}
+
             conn.execute(
                 "CREATE TABLE IF NOT EXISTS tank_meta "
                 "(key TEXT PRIMARY KEY, value BLOB NOT NULL)"
@@ -173,11 +187,7 @@ class PrivateSepticTank:
                 "CREATE TABLE IF NOT EXISTS tank_sequence ("
                 "singleton INTEGER PRIMARY KEY CHECK(singleton=1), sequence INTEGER NOT NULL)"
             )
-            meta = dict(conn.execute("SELECT key,value FROM tank_meta").fetchall())
             if not meta:
-                # An existing non-empty or foreign SQLite file is not silently adopted.
-                if conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] > 0:
-                    raise BoundaryViolation("database contains an unrecognized schema")
                 salt = secrets.token_bytes(16)
                 master = self._derive(boundary_secret, salt)
                 conn.executemany("INSERT INTO tank_meta(key,value) VALUES(?,?)", [
@@ -200,6 +210,11 @@ class PrivateSepticTank:
                 if not hmac.compare_digest(meta.get("secret_verifier", b""), self._verifier(master)):
                     raise BoundaryViolation("boundary credential verification failed")
                 self._key = self._encryption_key(master)
+            sequence_row = conn.execute(
+                "SELECT sequence FROM tank_sequence WHERE singleton=1"
+            ).fetchone()
+            if sequence_row is None or int(sequence_row[0]) < 0:
+                raise BoundaryViolation("tank sequence metadata is missing or invalid")
 
     def ingest(self, *, content: str, category: str,
                discarded_tokens: int, generated_tokens: int) -> int:
