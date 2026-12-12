@@ -19,6 +19,21 @@ class ParseTasksTests(unittest.TestCase):
         self.assertEqual(tasks[0]["evidence"], ["README.md"])
         self.assertEqual(tasks[0]["verified_by"], '"reviewer"')
 
+    def test_checklist_cannot_promote_task_beyond_classification(self):
+        tasks = WATCHDOG.parse_tasks("  - task: PS.3.2\\n    status: PASS\\n")
+        classifications = WATCHDOG.parse_classifications(
+            "  - task: PS.3.2\\n    classification: NOT_RUN\\n"
+        )
+        failures = []
+        WATCHDOG.validate_classifications(tasks, classifications, failures)
+        self.assertIn("TASK_CLASSIFICATION_MISMATCH:PS.3.2:PASS:NOT_RUN", failures)
+
+    def test_classification_inventory_must_match_checklist(self):
+        tasks = WATCHDOG.parse_tasks("  - task: PS.3.2\\n    status: NOT_RUN\\n")
+        failures = []
+        WATCHDOG.validate_classifications(tasks, {}, failures)
+        self.assertIn("TASK_CLASSIFICATION_INVENTORY_MISMATCH", failures)
+
     def test_rejects_pass_without_evidence_verifier_and_timestamp(self):
         failures = []
         WATCHDOG._validate_pass_evidence({
