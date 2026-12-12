@@ -78,6 +78,11 @@ jobs:
           set -Eeuo pipefail
           bash tests/test_check_no_secrets.sh
 
+      - name: Test policy RNG scanner fail-closed behavior
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash tests/test_check_no_rng_in_policy.sh
       - name: Enforce repository secret and policy-RNG guards
         shell: bash
         run: |
