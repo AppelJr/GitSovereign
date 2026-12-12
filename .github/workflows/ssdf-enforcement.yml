@@ -72,6 +72,12 @@ jobs:
           test -f vendor/noble-hashes/blake3.js
           node --check vendor/noble-hashes/blake3.js
 
+      - name: Test secret scanner fail-closed behavior
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash tests/test_check_no_secrets.sh
+
       - name: Enforce repository secret and policy-RNG guards
         shell: bash
         run: |
@@ -94,6 +100,7 @@ jobs:
               "compliance/third-party-component-inventory-v1.0.json",
               "scripts/check_no_secrets.sh",
               "scripts/check_no_rng_in_policy.sh",
+              "tests/test_check_no_secrets.sh",
           ]
 
           failures = []
