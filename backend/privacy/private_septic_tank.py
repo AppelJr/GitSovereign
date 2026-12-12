@@ -176,7 +176,7 @@ class PrivateSepticTank:
             meta = dict(conn.execute("SELECT key,value FROM tank_meta").fetchall())
             if not meta:
                 # An existing non-empty or foreign SQLite file is not silently adopted.
-                if conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] > 3:
+                if conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone()[0] > 0:
                     raise BoundaryViolation("database contains an unrecognized schema")
                 salt = secrets.token_bytes(16)
                 master = self._derive(boundary_secret, salt)
