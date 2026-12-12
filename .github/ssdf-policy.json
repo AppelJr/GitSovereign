@@ -22,7 +22,7 @@
   "scope": [
     "GitSovereign"
   ],
-  "out_of_scope_repositories": "Remain default-deny until explicitly onboarded.",
+  "out_of_scope_repositories": "Remain default pass/fail until explicitly onboarded.",
   "evidence": {
     "format": "SCAR-compatible JSON event",
     "durability": "CI log until an independently verified SCAR persistence adapter is connected",
