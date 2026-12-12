@@ -53,24 +53,38 @@ def parse_tasks(source: str) -> list[dict]:
 
 
 
-def parse_classifications(source: str) -> dict[str, str | None]:
+def parse_classifications(source: str) -> list[tuple[str, str | None]]:
+    """Preserve every classification row so duplicate task IDs remain detectable."""
     matches = list(TASK_START_RE.finditer(source))
-    classifications: dict[str, str | None] = {}
+    classifications: list[tuple[str, str | None]] = []
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
         block = source[match.start():end]
-        classifications[match.group(1)] = _field(block, "classification")
+        classifications.append((match.group(1), _field(block, "classification")))
     return classifications
 
 
-def validate_classifications(tasks: list[dict], classifications: dict[str, str | None],
+def validate_classifications(tasks: list[dict], classifications: list[tuple[str, str | None]],
                              failures: list[str]) -> None:
-    task_ids = {task["task"] for task in tasks}
-    if task_ids != set(classifications):
+    task_ids = [task["task"] for task in tasks]
+    classification_ids = [task_id for task_id, _ in classifications]
+    if len(classification_ids) != len(set(classification_ids)):
+        failures.append("TASK_CLASSIFICATION_DUPLICATE_ID")
+    if set(task_ids) != set(classification_ids):
         failures.append("TASK_CLASSIFICATION_INVENTORY_MISMATCH")
+
+    # Do not collapse duplicate IDs into a dictionary: doing so would allow a
+    # later row to overwrite an earlier, potentially conflicting classification.
+    classification_rows: dict[str, list[str | None]] = {}
+    for task_id, classification in classifications:
+        classification_rows.setdefault(task_id, []).append(classification)
+
     for task in tasks:
         task_id = task["task"]
-        classification = classifications.get(task_id)
+        rows = classification_rows.get(task_id, [])
+        if len(rows) != 1:
+            continue
+        classification = rows[0]
         if classification not in ALLOWED_STATUSES:
             failures.append(f"TASK_CLASSIFICATION_INVALID:{task_id}:{classification}")
         elif task["status"] != classification:
