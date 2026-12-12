@@ -22,6 +22,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          [[ "${GITHUB_SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "INVALID_FULL_SHA" >&2; exit 1; }
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
@@ -30,7 +31,7 @@ jobs:
           if git config --get-all http.extraheader >/dev/null 2>&1; then
             git config --unset-all http.extraheader
           fi
-          git rev-parse --short HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           git submodule update --init vendor/noble-hashes
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 
@@ -39,6 +40,13 @@ jobs:
         run: |
           set -Eeuo pipefail
           bash scripts/build_noble_hashes.sh
+
+      - name: Run required security guards
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/check_no_secrets.sh
+          bash scripts/check_no_rng_in_policy.sh
 
       - name: Verify Python
         shell: bash
