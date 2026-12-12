@@ -28,10 +28,10 @@ jobs:
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           if git config --get-all http.extraheader >/dev/null 2>&1; then
             git config --unset-all http.extraheader
           fi
-          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           git submodule update --init vendor/noble-hashes
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 
@@ -41,7 +41,7 @@ jobs:
           set -Eeuo pipefail
           bash scripts/build_noble_hashes.sh
 
-      - name: Run required security guards
+      - name: Enforce repository secret and policy-RNG guards
         shell: bash
         run: |
           set -Eeuo pipefail
