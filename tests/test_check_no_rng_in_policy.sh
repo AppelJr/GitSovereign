@@ -24,4 +24,4 @@ MISSING_STATUS=$?
 set -e
 [[ "$MISSING_STATUS" -eq 2 ]]
 [[ "$MISSING_OUTPUT" == *"RNG_SCAN_ERROR=required source directory is missing: backend/policy"* ]]
-printf 'POLICY_RNG_SCANNER_TESTS=PASS clean_detection_and_missing_source_cases\\n'
+printf 'POLICY_RNG_SCANNER_TESTS=PASS clean_detection_and_missing_source_cases\n'
