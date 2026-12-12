@@ -19,6 +19,51 @@ class ParseTasksTests(unittest.TestCase):
         self.assertEqual(tasks[0]["evidence"], ["README.md"])
         self.assertEqual(tasks[0]["verified_by"], '"reviewer"')
 
+    def test_checklist_cannot_promote_task_beyond_classification(self):
+        tasks = WATCHDOG.parse_tasks("""  - task: PS.3.2
+    status: PASS
+""")
+        classifications = WATCHDOG.parse_classifications("""  - task: PS.3.2
+    classification: NOT_RUN
+""")
+        failures = []
+        WATCHDOG.validate_classifications(tasks, classifications, failures)
+        self.assertIn("TASK_CLASSIFICATION_MISMATCH:PS.3.2:PASS:NOT_RUN", failures)
+
+    def test_classification_inventory_must_match_checklist(self):
+        tasks = WATCHDOG.parse_tasks("""  - task: PS.3.2
+    status: NOT_RUN
+""")
+        failures = []
+        WATCHDOG.validate_classifications(tasks, [], failures)
+        self.assertIn("TASK_CLASSIFICATION_INVENTORY_MISMATCH", failures)
+
+    def test_duplicate_classification_ids_are_rejected_even_when_values_conflict(self):
+        tasks = WATCHDOG.parse_tasks("""  - task: PS.3.2
+    status: PASS
+""")
+        classifications = WATCHDOG.parse_classifications("""  - task: PS.3.2
+    classification: PASS
+  - task: PS.3.2
+    classification: NOT_RUN
+""")
+        failures = []
+        WATCHDOG.validate_classifications(tasks, classifications, failures)
+        self.assertIn("TASK_CLASSIFICATION_DUPLICATE_ID", failures)
+
+    def test_duplicate_identical_classifications_are_also_rejected(self):
+        tasks = WATCHDOG.parse_tasks("""  - task: PS.3.2
+    status: NOT_RUN
+""")
+        classifications = WATCHDOG.parse_classifications("""  - task: PS.3.2
+    classification: NOT_RUN
+  - task: PS.3.2
+    classification: NOT_RUN
+""")
+        failures = []
+        WATCHDOG.validate_classifications(tasks, classifications, failures)
+        self.assertIn("TASK_CLASSIFICATION_DUPLICATE_ID", failures)
+
     def test_rejects_pass_without_evidence_verifier_and_timestamp(self):
         failures = []
         WATCHDOG._validate_pass_evidence({

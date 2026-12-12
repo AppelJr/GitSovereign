@@ -52,6 +52,44 @@ def parse_tasks(source: str) -> list[dict]:
     return tasks
 
 
+
+def parse_classifications(source: str) -> list[tuple[str, str | None]]:
+    """Preserve every classification row so duplicate task IDs remain detectable."""
+    matches = list(TASK_START_RE.finditer(source))
+    classifications: list[tuple[str, str | None]] = []
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
+        block = source[match.start():end]
+        classifications.append((match.group(1), _field(block, "classification")))
+    return classifications
+
+
+def validate_classifications(tasks: list[dict], classifications: list[tuple[str, str | None]],
+                             failures: list[str]) -> None:
+    task_ids = [task["task"] for task in tasks]
+    classification_ids = [task_id for task_id, _ in classifications]
+    if len(classification_ids) != len(set(classification_ids)):
+        failures.append("TASK_CLASSIFICATION_DUPLICATE_ID")
+    if set(task_ids) != set(classification_ids):
+        failures.append("TASK_CLASSIFICATION_INVENTORY_MISMATCH")
+
+    # Do not collapse duplicate IDs into a dictionary: doing so would allow a
+    # later row to overwrite an earlier, potentially conflicting classification.
+    classification_rows: dict[str, list[str | None]] = {}
+    for task_id, classification in classifications:
+        classification_rows.setdefault(task_id, []).append(classification)
+
+    for task in tasks:
+        task_id = task["task"]
+        rows = classification_rows.get(task_id, [])
+        if len(rows) != 1:
+            continue
+        classification = rows[0]
+        if classification not in ALLOWED_STATUSES:
+            failures.append(f"TASK_CLASSIFICATION_INVALID:{task_id}:{classification}")
+        elif task["status"] != classification:
+            failures.append(f"TASK_CLASSIFICATION_MISMATCH:{task_id}:{task['status']}:{classification}")
+
 def _safe_evidence_path(value: str) -> Path | None:
     if not isinstance(value, str) or not value or "\\" in value:
         return None
@@ -151,12 +189,15 @@ def main() -> int:
     try:
         mapping_path = ROOT / policy["mapping_path"]
         checklist_path = ROOT / policy["checklist_path"]
+        classification_path = ROOT / policy["classification_path"]
     except (KeyError, TypeError):
         failures.append("POLICY_COMPLIANCE_PATHS_INVALID")
         mapping_path = ROOT / "__missing_mapping__"
         checklist_path = ROOT / "__missing_checklist__"
+        classification_path = ROOT / "__missing_classification__"
 
-    for label, path in (("mapping", mapping_path), ("checklist", checklist_path)):
+    for label, path in (("mapping", mapping_path), ("checklist", checklist_path),
+                        ("classification", classification_path)):
         if not path.is_file():
             failures.append(label.upper() + "_FILE_MISSING")
         else:
@@ -165,6 +206,9 @@ def main() -> int:
     tasks: list[dict] = []
     if checklist_path.is_file():
         tasks = parse_tasks(checklist_path.read_text(encoding="utf-8"))
+        if classification_path.is_file():
+            classifications = parse_classifications(classification_path.read_text(encoding="utf-8"))
+            validate_classifications(tasks, classifications, failures)
         expected = int(policy.get("required_task_count", 42))
         task_ids = [task["task"] for task in tasks]
         if len(task_ids) != expected or len(set(task_ids)) != expected:
