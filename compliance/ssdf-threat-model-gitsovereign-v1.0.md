@@ -1,81 +1,97 @@
-# Git-Sovereign Threat Model v1.0.0-DRAFT
+# GitSovereign Threat Model v1.0
 
-**Scope:** Git-Sovereign repository, CI workflows, local backend, evidence ledger, provider adapters, and repository control plane.  
-**Status:** DRAFT — independent security review and owner risk acceptance are pending.  
-**Method:** Asset-centric threat analysis with trust-boundary and abuse-case review.
+**Status:** Initial repository-scoped threat model; review and validation remain OPEN.  
+**Scope:** AppelJr/GitSovereign repository, its CI workflows, evidence ledger, dependency/build path, and intended governed Git-operation boundary.  
+**Source revision reviewed:** `327ca586c32f71a7f4eaff43a996330c29b0dd64` (2026-12-11).  
+**Method:** Asset, trust-boundary, threat, existing-control and residual-risk analysis. This is not a penetration-test report.
 
-## 1. System boundary
+## 1. System purpose and security objective
 
-In scope:
-- Git repository, branches, pull requests, workflow definitions, and release artifacts.
-- CI runners, workflow tokens, dependency checkout/build, and test outputs.
-- Local backend/API and policy/evidence modules.
-- Provider adapter envelopes and untrusted provider responses.
-- Evidence ledger, hash chain, provenance manifests, and future SCAR persistence boundary.
+GitSovereign is intended to execute narrowly scoped Git operations only after external authorization and return structured evidence. It must not decide who is authorized. The primary security objectives are:
 
-Out of scope for this repository assessment:
-- The security posture of the user's physical device fleet.
-- External GitHub account security and organization-wide identity provider configuration.
-- Third-party supplier internal systems.
-- Production deployment infrastructure not represented in this repository.
+- Prevent unauthorized repository mutation.
+- Bind every operation to the correct repository, task, actor, capability, policy epoch and commit.
+- Preserve confidentiality of credentials and private repository data.
+- Preserve integrity and traceability of source, build dependencies and evidence.
+- Fail closed when authorization, identity, policy, dependency integrity or evidence is missing or invalid.
 
-## 2. Assets and security objectives
+The repository currently documents the contract and a local evidence ledger. The Git execution adapter and GateOne receipt verifier are explicitly absent/BLOCKED. Threat mitigations that depend on those missing components are requirements, not implemented controls.
 
-| Asset | Objective | Failure impact |
+## 2. Assets
+
+| Asset | Security property | Consequence of compromise |
 |---|---|---|
-| Human Owner authorization | Authenticity, scope, non-repudiation | Unauthorized repository or production action |
-| Machine-side authorization | Separate machine identity and bounded capability | Confused-deputy execution |
-| Repository source and branch history | Integrity and reviewability | Malicious or unrecoverable code change |
-| CI workflow definitions | Integrity, least privilege, fail-closed execution | Credential theft or false-green validation |
-| Provider credentials | Confidentiality and lane isolation | Unauthorized provider access |
-| Provider requests/responses | Integrity, provenance, untrusted classification | Data leakage or authority confusion |
-| Evidence ledger | Integrity, append ordering, tamper detection | Audit evidence corruption |
-| Dependency source/build | Integrity and provenance | Supply-chain compromise |
-| Release artifacts | Integrity and traceability | Untrusted or unreproducible release |
+| Repository source and refs | Integrity, availability, provenance | Malicious code, unauthorized branch or release changes |
+| GitHub credentials and workflow token | Confidentiality, least privilege | Repository access or unauthorized actions |
+| GateOne authorization receipt and task envelope | Authenticity, integrity, freshness, scope | Unauthorized operation if forged, replayed or misbound |
+| Policy and capability definitions | Integrity, version binding | Policy bypass or scope expansion |
+| BLAKE3 submodule and npm lock data | Source/build integrity | Compromised hashing/build toolchain |
+| Python packages installed in CI | Supply-chain integrity | Compromised test or policy execution |
+| CI logs and artifacts | Integrity, attribution, retention | False assurance or loss of audit evidence |
+| Local evidence ledger and SCAR receipts | Integrity, ordering, attribution | Evidence forgery, truncation or false provenance |
+| Owner identity and approval records | Authenticity, non-repudiation | Unauthorized policy or release acceptance |
 
 ## 3. Trust boundaries and data flows
 
-1. Human Owner → change proposal: user intent is untrusted until explicit, scoped approval is recorded.
-2. GitHub identity/token → repository API: connector capability is not policy authorization; token permissions must be least privilege.
-3. Git commit → CI runner: runner must checkout the exact full SHA and must not execute a moving branch reference.
-4. CI runner → dependency source: submodule commit and lockfile pin the source; generated build output must be validated before use.
-5. Provider → adapter: provider output is untrusted data and cannot authorize tools, Git operations, policy changes, or fallback.
-6. Application → evidence ledger: append failure must deny the protected operation; hash-chain integrity is not a signature.
-7. CI log → durable evidence store: this boundary is not implemented; CI output is not an immutable SCAR anchor.
+1. **Human owner → repository governance:** human approvals must be explicit and operation-specific.
+2. **Genesis → GateOne:** task identity and requester context are untrusted until authenticated and authorized.
+3. **GateOne / Sovereignty-AI-Gate → GitSovereign:** only a cryptographically verified, task-bound, audience-bound and unexpired receipt may authorize a narrow operation.
+4. **GitSovereign → Git host:** credentials are execution secrets and must never enter task payloads, logs or SCAR.
+5. **GitHub Actions → source/dependencies:** CI retrieves exact commit and pinned submodule source; hosted runner and package registry remain external trust dependencies.
+6. **Application → evidence ledger:** event content is untrusted input; canonicalization and chain validation protect local integrity but do not authenticate the event producer.
+7. **Ledger / CI → independent SCAR verifier:** no production independent persistence or cryptographic attestation path is currently demonstrated.
 
-## 4. Threats and mitigations
+## 4. Threat scenarios
 
-| Threat | Abuse case | Required mitigation | Current evidence state |
+| ID | Threat / attack path | Existing evidence or control | Residual status |
 |---|---|---|---|
-| T-01 Scope escalation | Agent uses available GitHub write capability outside approved branch | Branch-scoped approval, no-main rule, reviewable diff, separate merge authority | Policy documented; external enforcement not fully verified |
-| T-02 Workflow tampering | Workflow bypasses tests or suppresses failures | Read-only permissions, no continue-on-error, no shell success fallback, workflow inventory checks | CI guard and watchdog execute; broader workflow inventory still needs review |
-| T-03 Dependency substitution | Build consumes unpinned or altered dependency source | Exact submodule SHA, lockfile, source/build verification | BLAKE3 source pin/build verified in CI |
-| T-04 Secret disclosure | Credential is committed or printed to logs | Secret scanning, secret isolation, log hygiene, incident response | Secret scan now executes; scanner coverage is pattern-based, not a complete secret-detection guarantee |
-| T-05 Weak policy randomness | Non-cryptographic RNG influences authorization/evidence | Prohibit insecure RNG in policy/evidence code; use approved cryptographic APIs for nonces | Existing policy RNG guard executes |
-| T-06 Identity/authority confusion | Provider response or identity field is treated as authorization | Separate identity, authorization, provenance, and execution capability | Contract-level controls exist; independent design review pending |
-| T-07 Evidence tampering | Ledger record or chain link is modified | BLAKE3-512 chain validation, reserved-field protection, tamper tests, external anchor | Ledger tests pass; external anchor/signature not established |
-| T-08 Replay/stale approval | Old approval is reused after scope or source changes | Bind approval to paths, source SHA, diff, expiry/epoch, and exact operation | Governance contract documents invalidation; runtime enforcement remains incomplete |
-| T-09 Supply-chain vulnerability | Vulnerable/unlicensed dependency is incorporated | Inventory, license/advisory review, pin, SBOM, supplier evidence | One dependency inventory entry is documented; independent review pending |
-| T-10 Vulnerability response failure | Finding is not triaged or remediation is not tracked | Monitored intake, assigned owner, risk rating, remediation record, regression test | Process draft only; operational response channel not established |
+| T-01 | Direct model/router invocation bypasses authorization | README and adapter contract prohibit direct invocation | BLOCKED: adapter enforcement and receipt verifier absent |
+| T-02 | Forged, stale, wrong-audience or replayed authorization receipt | Contract specifies issuer, audience, task/capability fields, expiry and one-use replay protection | BLOCKED: verifier and replay store absent |
+| T-03 | Confused-deputy operation against a different repository or branch | Contract requires repository identity and explicit scopes | UNPROVEN: no live adapter integration test |
+| T-04 | Excessive GitHub token permissions or leaked credentials | Workflows declare contents: read; secret scanner exists | PARTIAL: repository settings and token behavior need independent verification; scanner is heuristic |
+| T-05 | Secret scanner silently skips arguments or returns false clean status | CI runs scanner; current script defect was observed in run 48905840759 | FAIL until corrected scanner and regression test execute successfully |
+| T-06 | Dependency substitution or compromised upstream build source | Noble-hashes submodule commit is pinned and checked; npm lockfile is used | PARTIAL: npm registry, optional platform packages and hosted runner remain external dependencies |
+| T-07 | Unpinned Python packages change between CI runs | Quart workflow installs packages directly with pip and no lockfile | FAIL / remediation required |
+| T-08 | Hash-chain event altered, reordered or truncated | Ledger verifies canonical BLAKE3-512 hash, sequence and previous-hash linkage | PARTIAL: local hash chain is not signed, remotely anchored or independent SCAR |
+| T-09 | Evidence producer fabricates a PASS or references missing evidence | Watchdog requires evidence paths, verifier and timestamp; non-PASS checklist states block | PARTIAL: verifier identity is a field, not independently authenticated by watchdog |
+| T-10 | CI workflow weakens checks through bypass flags or external checkout | Watchdog scans workflow files for selected bypass patterns | PARTIAL: pattern checks are not a complete workflow-policy parser |
+| T-11 | Compromised hosted runner or package registry | Exact source SHA, pinned submodule and read-only workflow permissions reduce exposure | UNPROVEN: no self-hosted isolated runner attestation or registry mirror verification |
+| T-12 | Vulnerability reported but not triaged or remediated | Draft response procedure is defined in this release | BLOCKED: no staffed security contact, tracked operational queue or SLA evidence |
+| T-13 | Availability loss through malicious or accidental repository/CI changes | CI and GitHub-hosted infrastructure provide execution path | UNPROVEN: recovery, backup and restore exercises not evidenced |
+| T-14 | Sensitive data enters logs, evidence or issue content | Workflow tokens are masked by GitHub; design prohibits credentials in SCAR | PARTIAL: log scanning/redaction and retention review not independently tested |
 
-## 5. Risk treatment
+## 5. Attack surfaces
 
-- **Avoid:** no live provider transport, deployment, or privileged tool execution in this remediation.
-- **Mitigate:** exact source checkout, read-only CI permissions, security guards, fail-closed task evaluation, hash-chain tests.
-- **Transfer:** third-party supplier assurance only where a verified contract/attestation exists; none is inferred.
-- **Accept:** residual risks require explicit Human Owner acceptance tied to the exact revision and expiry. No residual risk is accepted by this draft.
+- GitHub repository refs, pull requests, branch and contents APIs.
+- GitHub Actions workflow YAML and runner environment.
+- Native Git checkout and authenticated fetch.
+- Git submodule metadata and pinned upstream source.
+- npm package registry and lockfile-resolved build dependencies.
+- Python package installation from the configured package index.
+- Provider adapter request/response envelopes.
+- Future Git-operation API, authorization receipt parser and replay protection.
+- Local evidence ledger file, lock file, filesystem permissions and process boundary.
+- CI logs, workflow artifacts and future SCAR persistence adapter.
 
-## 6. Verification plan
+## 6. Required mitigations and release gates
 
-- Run secret and policy-RNG guards on the exact PR head.
-- Verify BLAKE3 submodule SHA, lockfile install, generated module, and official digest test.
-- Run watchdog and evidence-ledger regression suites.
-- Review all workflows and permissions.
-- Obtain independent reviewer sign-off on this threat model and the resulting code diff.
-- Verify GitHub branch protection, endpoint posture, third-party licenses/advisories, release provenance, and vulnerability intake through their authoritative systems.
+- Implement a receipt verifier that validates signature, issuer, audience, task ID, actor, capability, scopes, policy hash, issue/expiry time and replay state. Reject missing or ambiguous fields.
+- Bind repository owner/name, immutable commit, branch and allowed paths to the authorization receipt.
+- Keep read-only as default. Separate capabilities for branch creation, file writes, push, merge, deletion, force update and deployment.
+- Never log credentials. Restrict workflow permissions and verify repository-level settings independently.
+- Pin Python dependencies and record hashes; retain npm lock integrity and submodule commit checks.
+- Correct and regression-test the secret scanner; fail on scanner execution errors.
+- Authenticate evidence producers; do not treat a caller-provided verifier string as proof of reviewer identity.
+- Add independent SCAR receipt signing, persistence, Merkle proof and remote anchoring before claiming those capabilities.
+- Establish a real vulnerability intake owner, monitored channel, response tracking and tested escalation/recovery.
+- Test negative cases: missing receipt, invalid signature, wrong audience, expired receipt, replay, repository mismatch, path escape, denied operation, scanner error and evidence tampering.
 
-## 7. Residual risks and disposition
+## 7. Risk disposition
 
-The threat model is a repository-specific draft, not an independently reviewed assessment. No claim is made that every threat is mitigated or that production deployment is secure. Independent review, owner risk decisions, endpoint evidence, supplier assurance, and operational vulnerability response remain pending.
+The dominant risk is unauthorized Git mutation if an execution adapter is activated without task-bound authorization enforcement. The current safe disposition is **BLOCKED / DEFAULT DENY**: do not activate or route Git operations through a model or provider adapter. The absence of the execution API is not to be papered over with a stub or a claim of readiness.
 
-**Disposition:** UNPROVEN pending independent review and evidence for the mitigations above.
+Other unresolved risks include unpinned Python dependencies, mutable hosted-runner images, incomplete secret scanning, and lack of independent evidence anchoring. These remain open until separately verified.
+
+## 8. Review record
+
+This version is an initial source-based analysis authored for the repository remediation branch. It has not been independently reviewed, penetration tested, approved as organizational policy, or signed by the owner. Those states remain OPEN / UNPROVEN.

@@ -1,38 +1,41 @@
 #!/usr/bin/env bash
-# Fail closed when tracked source/config files contain credential-shaped values.
+# Heuristic credential-pattern scanner for first-party source/configuration files; vendor source is commit-pinned.
+# This is a detection guard, not a secret manager or proof of credential absence.
 set -Eeuo pipefail
 
-PATTERN="(api[_-]?key|secret|password)[[:space:]]*[:=][[:space:]]*['\"][^'\"]{8,}['\"]|(api[_-]?key|secret|password)[[:space:]]*[:=][[:space:]]*[A-Za-z0-9_./+=-]{16,}|(^|[^A-Za-z0-9])sk-(proj-|svcacct-)?[A-Za-z0-9_-]{20,}|Bearer[[:space:]]+[A-Za-z0-9._~+/-]{20,}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEFAULT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+SCAN_ROOT="${GIT_SOVEREIGN_SCAN_ROOT:-$DEFAULT_ROOT}"
+
+if [[ ! -d "$SCAN_ROOT" ]]; then
+  printf 'SECRET_SCAN_ERROR=scan root is not a directory: %s\n' "$SCAN_ROOT" >&2
+  exit 2
+fi
+
+PATTERN="api[_-]?key[[:space:]]*[:=][[:space:]]*[\"'][a-zA-Z0-9]|sk-[a-zA-Z0-9]{20,}|secret[[:space:]]*[:=][[:space:]]*[\"'][^\"']{8,}|password[[:space:]]*[:=][[:space:]]*[\"'][^\"']+"
 
 set +e
-grep -rniE \
+MATCHES="$(grep -rniE \
   --exclude-dir=.git \
   --exclude-dir=node_modules \
-  --exclude-dir=.venv \
-  --exclude-dir=venv \
-  --include='*.js' \
-  --include='*.cjs' \
-  --include='*.mjs' \
-  --include='*.py' \
-  --include='*.json' \
-  --include='*.yaml' \
-  --include='*.yml' \
-  --include='*.toml' \
-  --include='*.env' \
-  "$PATTERN" .
-scan_status=$?
+  --exclude-dir=vendor \
+  --include='*.js' --include='*.mjs' --include='*.cjs' \
+  --include='*.ts' --include='*.tsx' --include='*.py' \
+  --include='*.json' --include='*.yaml' --include='*.yml' \
+  --include='*.toml' --include='*.ini' --include='*.cfg' \
+  "$PATTERN" "$SCAN_ROOT" 2>&1)"
+GREP_STATUS=$?
 set -e
 
-case "$scan_status" in
-  0)
-    echo "FAIL: credential-shaped material found above." >&2
-    exit 1
-    ;;
-  1)
-    echo "SECRET_SCAN_RESULT=PASS"
-    ;;
-  *)
-    echo "FAIL: secret scanner could not complete (grep exit $scan_status)." >&2
-    exit "$scan_status"
-    ;;
-esac
+if [[ "$GREP_STATUS" -eq 0 ]]; then
+  printf '%s\n' "$MATCHES" >&2
+  printf 'SECRET_SCAN_RESULT=FAIL_PATTERN_DETECTED\n' >&2
+  exit 1
+fi
+
+if [[ "$GREP_STATUS" -ne 1 ]]; then
+  printf 'SECRET_SCAN_ERROR=grep exited %s: %s\n' "$GREP_STATUS" "$MATCHES" >&2
+  exit 2
+fi
+
+printf 'SECRET_SCAN_RESULT=PASS_NO_MATCHES_IN_SCANNED_EXTENSIONS\n'

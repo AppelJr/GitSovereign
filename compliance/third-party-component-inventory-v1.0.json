@@ -1,35 +1,220 @@
 {
-  "schema": "ssdf-third-party-component-inventory/v1",
+  "schema": "gitsovereign.third_party_component_inventory.v1",
+  "inventory_version": "1.0.0",
   "repository": "AppelJr/GitSovereign",
-  "inventory_version": "1.0.0-DRAFT",
-  "status": "PARTIAL_NOT_AUDITED",
+  "source_commit": "327ca586c32f71a7f4eaff43a996330c29b0dd64",
+  "inventory_generated_at": "2026-12-11T00:00:00Z",
+  "status": "INVENTORIED_NOT_AUDITED",
+  "scope": {
+    "included": [
+      "Repository-declared Git submodules",
+      "Dependencies installed by GitHub Actions workflows",
+      "Lockfile-resolved build dependencies for the pinned noble-hashes submodule"
+    ],
+    "excluded_or_unresolved": [
+      "Dependencies inside binary ZIP archives are not enumerated as executable build inputs",
+      "GitHub-hosted runner image packages are platform-managed and not pinned by this repository",
+      "Transitive Python dependencies are resolved at CI runtime because no Python lockfile is present"
+    ]
+  },
   "components": [
     {
-      "component_id": "noble-hashes-vendored",
       "name": "@noble/hashes",
-      "upstream": "https://github.com/paulmillr/noble-hashes",
-      "source_type": "git_submodule",
-      "source_path": "vendor/noble-hashes",
-      "pinned_commit": "c8d739c12a1cde9b4431b3f3115a3fa2282479dc",
-      "package_version_observed_in_ci": "2.5.0",
+      "version": "2.5.0",
+      "ecosystem": "npm",
+      "role": "BLAKE3 implementation used by the evidence ledger",
+      "source": "https://github.com/paulmillr/noble-hashes",
+      "source_commit": "c8d739c12a1cde9b4431b3f3115a3fa2282479dc",
+      "pin_type": "Git submodule commit",
       "lockfile": "vendor/noble-hashes/package-lock.json",
-      "build_command": "npm ci --prefix vendor/noble-hashes --ignore-scripts --no-audit --no-fund && npm run build --prefix vendor/noble-hashes",
-      "runtime_use": "BLAKE3 evidence-ledger hash implementation",
-      "license_status": "NOT_INDEPENDENTLY_VERIFIED",
-      "advisory_status": "NOT_CHECKED_IN_THIS_INVENTORY",
-      "sbom_status": "NOT_GENERATED",
-      "supplier_attestation_status": "NOT_PROVIDED",
-      "source_pin_verification": "CI_VERIFIED",
-      "build_verification": "CI_VERIFIED",
-      "review_status": "PENDING_INDEPENDENT_REVIEW",
-      "notes": "Exact source pin and build were observed in GitHub Actions. These checks do not establish license clearance, vulnerability-free status, supplier assurance, or reproducible release provenance."
+      "license_declared": "MIT",
+      "runtime_dependencies": [],
+      "status": "PINNED_SOURCE_BUILD_VERIFIED_IN_CI",
+      "verification": "SSDF Enforcement run 48905840759 verified the submodule commit and BLAKE3 known vector"
+    },
+    {
+      "name": "@paulmillr/jsbt",
+      "version": "0.7.2",
+      "ecosystem": "npm",
+      "role": "noble-hashes build development dependency",
+      "license_declared": "MIT",
+      "pin_type": "package-lock.json",
+      "status": "LOCKED_BUILD_DEPENDENCY"
+    },
+    {
+      "name": "bismar",
+      "version": "0.1.9",
+      "ecosystem": "npm",
+      "role": "noble-hashes build development dependency",
+      "license_declared": "MIT",
+      "pin_type": "package-lock.json",
+      "status": "LOCKED_BUILD_DEPENDENCY"
+    },
+    {
+      "name": "@types/node",
+      "version": "26.2.0",
+      "ecosystem": "npm",
+      "role": "noble-hashes TypeScript build type definitions",
+      "license_declared": "MIT",
+      "pin_type": "package-lock.json",
+      "status": "LOCKED_BUILD_DEPENDENCY"
+    },
+    {
+      "name": "prettier",
+      "version": "3.9.6",
+      "ecosystem": "npm",
+      "role": "noble-hashes development tooling",
+      "license_declared": "MIT",
+      "pin_type": "package-lock.json",
+      "status": "LOCKED_BUILD_DEPENDENCY"
+    },
+    {
+      "name": "typescript",
+      "version": "7.0.2",
+      "ecosystem": "npm",
+      "role": "noble-hashes TypeScript compiler",
+      "license_declared": "Apache-2.0",
+      "pin_type": "package-lock.json",
+      "status": "LOCKED_BUILD_DEPENDENCY"
+    },
+    {
+      "name": "typescript",
+      "version": "6.0.3",
+      "ecosystem": "npm",
+      "role": "Nested compiler dependency of @paulmillr/jsbt",
+      "license_declared": "Apache-2.0",
+      "pin_type": "package-lock.json",
+      "status": "LOCKED_TRANSITIVE_BUILD_DEPENDENCY"
+    },
+    {
+      "name": "esbuild",
+      "version": "0.28.2",
+      "ecosystem": "npm",
+      "role": "bismar build dependency; platform binaries resolved by lockfile",
+      "license_declared": "MIT",
+      "pin_type": "package-lock.json",
+      "status": "LOCKED_BUILD_DEPENDENCY"
+    },
+    {
+      "name": "micro-ftch",
+      "version": "1.2.1",
+      "ecosystem": "npm",
+      "role": "bismar build dependency",
+      "license_declared": "MIT",
+      "pin_type": "package-lock.json",
+      "status": "LOCKED_TRANSITIVE_BUILD_DEPENDENCY"
+    },
+    {
+      "name": "undici-types",
+      "version": "8.3.0",
+      "ecosystem": "npm",
+      "role": "Node.js type dependency",
+      "license_declared": "MIT",
+      "pin_type": "package-lock.json",
+      "status": "LOCKED_TRANSITIVE_BUILD_DEPENDENCY"
+    },
+    {
+      "name": "quart",
+      "version": null,
+      "ecosystem": "PyPI",
+      "role": "Python web framework installed by Quart CI",
+      "source": "https://pypi.org/project/Quart/",
+      "pin_type": "UNPINNED pip install in .github/workflows/Quart.yml",
+      "license_declared": null,
+      "status": "VERSION_AND_LICENSE_REVIEW_REQUIRED"
+    },
+    {
+      "name": "fastapi",
+      "version": null,
+      "ecosystem": "PyPI",
+      "role": "Python web framework installed by Quart CI",
+      "source": "https://pypi.org/project/fastapi/",
+      "pin_type": "UNPINNED pip install in .github/workflows/Quart.yml",
+      "license_declared": null,
+      "status": "VERSION_AND_LICENSE_REVIEW_REQUIRED"
+    },
+    {
+      "name": "pynacl",
+      "version": null,
+      "ecosystem": "PyPI",
+      "role": "Python cryptography binding installed by Quart CI",
+      "source": "https://pypi.org/project/PyNaCl/",
+      "pin_type": "UNPINNED pip install in .github/workflows/Quart.yml",
+      "license_declared": null,
+      "status": "VERSION_AND_LICENSE_REVIEW_REQUIRED"
+    },
+    {
+      "name": "pydantic",
+      "version": null,
+      "ecosystem": "PyPI",
+      "role": "Python data validation library installed by Quart CI",
+      "source": "https://pypi.org/project/pydantic/",
+      "pin_type": "UNPINNED pip install in .github/workflows/Quart.yml",
+      "license_declared": null,
+      "status": "VERSION_AND_LICENSE_REVIEW_REQUIRED"
+    },
+    {
+      "name": "pytest-asyncio",
+      "version": null,
+      "ecosystem": "PyPI",
+      "role": "Python async test plugin installed by Quart CI",
+      "source": "https://pypi.org/project/pytest-asyncio/",
+      "pin_type": "UNPINNED pip install in .github/workflows/Quart.yml",
+      "license_declared": null,
+      "status": "VERSION_AND_LICENSE_REVIEW_REQUIRED"
     }
   ],
-  "required_follow_up": [
-    "Verify the upstream license file and preserve required notices.",
-    "Run dependency advisory review against the pinned revision and lockfile.",
-    "Generate and retain an SBOM for the release candidate.",
-    "Record transitive dependency inventory and provenance.",
-    "Obtain independent component review and record disposition."
-  ]
+  "toolchain": [
+    {
+      "name": "Node.js",
+      "version_constraint": ">=20.19.0",
+      "evidence": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ci-sovereign.yml",
+        "vendor/noble-hashes/package.json"
+      ],
+      "status": "MINIMUM_VERSION_ENFORCED_IN_SELECTED_WORKFLOWS"
+    },
+    {
+      "name": "Python",
+      "version_constraint": "System python3; exact patch version not pinned",
+      "evidence": [
+        ".github/workflows/python-ci.yml",
+        ".github/workflows/Quart.yml",
+        ".github/workflows/ssdf-enforcement.yml"
+      ],
+      "status": "VERSION_REPORTED_NOT_PINNED"
+    },
+    {
+      "name": "GitHub Actions runner",
+      "version_constraint": "ubuntu-latest",
+      "evidence": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ssdf-enforcement.yml"
+      ],
+      "status": "PLATFORM_MANAGED_MOVING_IMAGE"
+    },
+    {
+      "name": "Git",
+      "version_constraint": "Hosted runner supplied",
+      "evidence": [
+        ".github/workflows/ssdf-enforcement.yml"
+      ],
+      "status": "VERSION_NOT_PINNED"
+    }
+  ],
+  "review": {
+    "license_review": "NOT_COMPLETED",
+    "vulnerability_advisory_review": "NOT_COMPLETED",
+    "sbom_generated": false,
+    "transitive_python_dependencies_enumerated": false,
+    "owner_approved": false,
+    "independent_verifier": null,
+    "notes": [
+      "The npm lockfile records exact versions, integrity values and declared licenses for the pinned submodule build dependency graph.",
+      "The inventory lists direct and material transitive build dependencies; platform-specific optional esbuild and TypeScript packages are present in the lockfile and are not expanded into individual rows here.",
+      "Python packages are installed without version constraints and have no repository lockfile; do not infer versions or licenses.",
+      "This inventory is not an SBOM and does not certify that dependencies are free of vulnerabilities."
+    ]
+  }
 }
