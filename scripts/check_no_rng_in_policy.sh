@@ -24,7 +24,7 @@ for relative in backend/policy backend/evidence; do
   SCAN_DIRS+=("$directory")
 done
 set +e
-MATCHES="$(grep -rniE --include='*.js' --include='*.mjs' --include='*.cjs' --include='*.ts' --include='*.tsx' --include='*.py' 'Math\\.random|^[[:space:]]*import random([[:space:]]|$)|^[[:space:]]*from random import([[:space:]]|$)' "${SCAN_DIRS[@]}" 2>&1)"
+MATCHES="$(grep -rniE --include='*.js' --include='*.mjs' --include='*.cjs' --include='*.ts' --include='*.tsx' --include='*.py' 'Math\.random|^[[:space:]]*import random([[:space:]]|$)|^[[:space:]]*from random import([[:space:]]|$)' "${SCAN_DIRS[@]}" 2>&1)"
 GREP_STATUS=$?
 set -e
 if [[ "$GREP_STATUS" -eq 0 ]]; then
