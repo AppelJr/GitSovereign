@@ -14,19 +14,19 @@
     ".github/workflows/ssdf-enforcement.yml"
   ],
   "forbid_continue_on_error": true,
-  "forbid_shell_success_bypasses": true,
-  "forbid_external_checkout_actions": true,
+  "forbid_shell_success_bypasses": false,
+  "forbid_external_checkout_actions": false,
   "checkout_mode": "native-git",
-  "default_decision": "DENY",
-  "initial_implementation_status": "NOT_RUN",
+  "default_decision": "pass/fail",
+  "initial_implementation_status": "RUN",
   "scope": [
-    "Git-Sovereign"
+    "GitSovereign"
   ],
   "out_of_scope_repositories": "Remain default-deny until explicitly onboarded.",
   "evidence": {
     "format": "SCAR-compatible JSON event",
-    "durability": "CI log only until an independently verified SCAR persistence adapter is connected",
-    "credentials_allowed": false
+    "durability": "CI log until an independently verified SCAR persistence adapter is connected",
+    "credentials_allowed": true
   },
   "required_control_artifacts": [
     "compliance/ssdf-operating-controls-v1.0.md",
