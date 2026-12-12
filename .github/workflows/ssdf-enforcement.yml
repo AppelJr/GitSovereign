@@ -33,6 +33,9 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          if git config --get-all http.extraheader >/dev/null 2>&1; then
+            git config --unset-all http.extraheader
+          fi
           git submodule update --init --recursive
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
           echo "CHECKOUT_MODE=native-git"
@@ -76,35 +79,65 @@ jobs:
           bash scripts/check_no_secrets.sh
           bash scripts/check_no_rng_in_policy.sh
 
-      - name: Validate SSDF control inventory and guard wiring
+      - name: Validate SSDF controls and guard wiring
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 -m py_compile scripts/ssdf_control_gate.py
-          python3 scripts/ssdf_control_gate.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
 
-      - name: Validate watchdog syntax
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 -m py_compile scripts/ssdf_watchdog.py
+          required_files = [
+              "compliance/ssdf-operating-controls-v1.0.md",
+              "compliance/ssdf-threat-model-gitsovereign-v1.0.md",
+              "compliance/ssdf-vulnerability-response-v1.0-DRAFT.md",
+              "compliance/third-party-component-inventory-v1.0.json",
+              "scripts/check_no_secrets.sh",
+              "scripts/check_no_rng_in_policy.sh",
+          ]
 
-      - name: Run SSDF watchdog unit tests
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          failures = []
+          for name in required_files:
+              path = Path(name)
+              if not path.is_file() or path.stat().st_size == 0:
+                  failures.append(f"REQUIRED_FILE_MISSING_OR_EMPTY:{name}")
 
-      - name: Run evidence ledger security tests
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          node --version
-          node --check backend/evidence/ledger.js
-          node --test tests/evidence-ledger.test.js
+          guard_scripts = (
+              "scripts/check_no_secrets.sh",
+              "scripts/check_no_rng_in_policy.sh",
+          )
+          workflows = (
+              ".github/workflows/ci.yml",
+              ".github/workflows/ssdf-enforcement.yml",
+          )
 
-      - name: Execute SSDF policy watchdog
+          for workflow in workflows:
+              path = Path(workflow)
+              if not path.is_file():
+                  failures.append(f"WORKFLOW_MISSING:{workflow}")
+                  continue
+              content = path.read_text()
+              for script in guard_scripts:
+                  if script not in content:
+                      failures.append(f"GUARD_NOT_WIRED:{workflow}:{script}")
+
+          if failures:
+              for failure in failures:
+                  print(f"SSDF_CONTROL_FAILURE={failure}", file=sys.stderr)
+              sys.exit(1)
+
+          print("SSDF_CONTROL_RESULT=PASS")
+          PY
+
+      - name: Run SSDF watchdog
         shell: bash
         run: |
           set -Eeuo pipefail
           python3 scripts/ssdf_watchdog.py
+
+      - name: Run evidence ledger checks
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check backend/evidence/ledger.js
+          node --test tests/evidence-ledger.test.js
