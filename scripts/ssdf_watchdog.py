@@ -52,6 +52,30 @@ def parse_tasks(source: str) -> list[dict]:
     return tasks
 
 
+
+def parse_classifications(source: str) -> dict[str, str | None]:
+    matches = list(TASK_START_RE.finditer(source))
+    classifications: dict[str, str | None] = {}
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(source)
+        block = source[match.start():end]
+        classifications[match.group(1)] = _field(block, "classification")
+    return classifications
+
+
+def validate_classifications(tasks: list[dict], classifications: dict[str, str | None],
+                             failures: list[str]) -> None:
+    task_ids = {task["task"] for task in tasks}
+    if task_ids != set(classifications):
+        failures.append("TASK_CLASSIFICATION_INVENTORY_MISMATCH")
+    for task in tasks:
+        task_id = task["task"]
+        classification = classifications.get(task_id)
+        if classification not in ALLOWED_STATUSES:
+            failures.append(f"TASK_CLASSIFICATION_INVALID:{task_id}:{classification}")
+        elif task["status"] != classification:
+            failures.append(f"TASK_CLASSIFICATION_MISMATCH:{task_id}:{task['status']}:{classification}")
+
 def _safe_evidence_path(value: str) -> Path | None:
     if not isinstance(value, str) or not value or "\\" in value:
         return None
@@ -151,12 +175,15 @@ def main() -> int:
     try:
         mapping_path = ROOT / policy["mapping_path"]
         checklist_path = ROOT / policy["checklist_path"]
+        classification_path = ROOT / policy["classification_path"]
     except (KeyError, TypeError):
         failures.append("POLICY_COMPLIANCE_PATHS_INVALID")
         mapping_path = ROOT / "__missing_mapping__"
         checklist_path = ROOT / "__missing_checklist__"
+        classification_path = ROOT / "__missing_classification__"
 
-    for label, path in (("mapping", mapping_path), ("checklist", checklist_path)):
+    for label, path in (("mapping", mapping_path), ("checklist", checklist_path),
+                        ("classification", classification_path)):
         if not path.is_file():
             failures.append(label.upper() + "_FILE_MISSING")
         else:
@@ -165,6 +192,9 @@ def main() -> int:
     tasks: list[dict] = []
     if checklist_path.is_file():
         tasks = parse_tasks(checklist_path.read_text(encoding="utf-8"))
+        if classification_path.is_file():
+            classifications = parse_classifications(classification_path.read_text(encoding="utf-8"))
+            validate_classifications(tasks, classifications, failures)
         expected = int(policy.get("required_task_count", 42))
         task_ids = [task["task"] for task in tasks]
         if len(task_ids) != expected or len(set(task_ids)) != expected:
