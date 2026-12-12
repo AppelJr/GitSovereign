@@ -93,6 +93,20 @@ class PrivateSepticTankTests(unittest.TestCase):
                 record_id, boundary_secret="wrong-secret-with-at-least-32-characters"
             )
 
+    def test_rejects_ciphertext_tampering(self):
+        import sqlite3
+        record_id = self.tank.ingest(
+            content="authenticate me", category="confabulation",
+            discarded_tokens=1, generated_tokens=2,
+        )
+        with sqlite3.connect(self.database) as conn:
+            conn.execute(
+                "UPDATE waste_records SET content=? WHERE id=?",
+                (b"tampered ciphertext", record_id),
+            )
+        with self.assertRaises(BoundaryViolation):
+            self.tank.read_private_record(record_id, boundary_secret=SECRET)
+
     def test_zero_denominator_omits_density(self):
         self.tank.ingest(
             content="zero-token record", category="fallback_output",
@@ -115,6 +129,7 @@ class PrivateSepticTankTests(unittest.TestCase):
         unknown = self.directory / "unknown.sqlite3"
         with sqlite3.connect(unknown) as conn:
             conn.execute("CREATE TABLE unrelated(value TEXT)")
+        os.chmod(unknown, 0o600)
         with self.assertRaises(BoundaryViolation):
             PrivateSepticTank(
                 unknown, boundary_id="owner-a/provider-a", boundary_secret=SECRET
