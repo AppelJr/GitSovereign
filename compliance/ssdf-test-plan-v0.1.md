@@ -9,8 +9,10 @@ This plan covers the two executable components changed in remediation commit
   private file permissions, lock handling, tamper detection, and incomplete-record rejection.
 - `scripts/ssdf_watchdog.py`: task parsing, PASS evidence requirements, path traversal
   rejection, and verification timestamp validation.
+- `scripts/check_no_secrets.sh`: first-party source/configuration pattern scanning with explicit vendor exclusion because the pinned upstream test suite contains intentional password test vectors.
+- `tests/test_check_no_secrets.sh`: clean-tree, known-pattern detection, dependency-directory exclusion, vendor-directory exclusion, and scanner execution-error regression cases.
 
-This is not a repository-wide security test plan. The Git-Sovereign adapter remains
+This is not a repository-wide security test plan or a complete secret-detection assurance. The Git-Sovereign adapter remains
 explicitly BLOCKED in the repository documentation; no adapter implementation is
 claimed or tested here.
 
@@ -29,6 +31,13 @@ claimed or tested here.
 9. Reject symlink ledger paths.
 10. Return newest records first and validate the chain.
 11. Refuse append when a lock already exists.
+
+### Secret scanner
+
+1. A clean fixture exits zero and reports the clean result.
+2. A known credential-pattern fixture exits nonzero.
+3. `node_modules` and pinned `vendor` source are excluded from this heuristic scan.
+4. An invalid scan root produces a scanner error and exit code 2.
 
 ### SSDF watchdog
 
