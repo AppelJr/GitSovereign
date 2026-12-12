@@ -6,10 +6,11 @@ SCANNER="$ROOT/scripts/check_no_secrets.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-mkdir -p "$TMP/clean" "$TMP/detected" "$TMP/detected/node_modules"
+mkdir -p "$TMP/clean" "$TMP/detected" "$TMP/detected/node_modules" "$TMP/detected/vendor"
 printf 'const ordinary = "not-a-credential";\n' > "$TMP/clean/sample.js"
 printf 'const api_key = "abc123";\n' > "$TMP/detected/sample.js"
 printf 'const api_key = "ignored_dependency_fixture";\n' > "$TMP/detected/node_modules/ignored.js"
+printf '%s\n' 'const password = "vendor_test_vector";' > "$TMP/detected/vendor/fixture.js"
 
 CLEAN_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP/clean" bash "$SCANNER")"
 [[ "$CLEAN_OUTPUT" == *"SECRET_SCAN_RESULT=PASS_NO_MATCHES_IN_SCANNED_EXTENSIONS"* ]]
