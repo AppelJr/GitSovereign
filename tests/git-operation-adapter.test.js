@@ -47,6 +47,8 @@ function makeAdapter(repo, overrides = {}) {
   const scar = overrides.scar || makeScar();
   const verifyGateReceipt = overrides.verifyGateReceipt || (async (_receipt, expected) => ({
     ...expected,
+    signature_verified: true,
+    issuer: 'gateone',
     decision: 'ALLOW',
     authorization_id: 'gate-auth-1',
     expires_at_utc: new Date(Date.now() + 60_000).toISOString(),
@@ -98,6 +100,8 @@ test('GateOne task binding mismatch blocks before SCAR or Git execution', async 
   const { adapter } = makeAdapter(repo, {
     scar,
     verifyGateReceipt: async () => ({
+      signature_verified: true,
+      issuer: 'gateone',
       decision: 'ALLOW',
       task_id: 'different-task',
       task_digest: task.task_digest,
@@ -138,6 +142,8 @@ test('expired GateOne receipt is rejected', async (t) => {
   const { adapter, scar } = makeAdapter(repo, {
     verifyGateReceipt: async (_receipt, expected) => ({
       ...expected,
+      signature_verified: true,
+      issuer: 'gateone',
       decision: 'ALLOW',
       authorization_id: 'expired-auth',
       expires_at_utc: '2000-01-01T00:00:00Z',
