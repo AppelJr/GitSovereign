@@ -70,7 +70,7 @@ class GitSovereignOperationAdapter {
     const receipt = await this.scar.record({
       kind,
       actor,
-      event_class: kind.endsWith('_FAILED') ? 'security' : 'repository',
+      event_class: kind.endsWith('_FAILED') ? 'security' : 'routing',
       payload,
     });
     if (!receipt || typeof receipt.event_hash !== 'string' ||
@@ -102,15 +102,19 @@ class GitSovereignOperationAdapter {
     }
     const taskId = requireText(task.task_id, 'task_id');
     const taskDigest = requireText(task.task_digest, 'task_digest');
-    if (!taskDigest.startsWith(TASK_DIGEST_PREFIX) ||
-        !isLowerHex(taskDigest.slice(TASK_DIGEST_PREFIX.length), TASK_DIGEST_HEX_LENGTH)) {
+    const validBlake3 = taskDigest.startsWith(TASK_DIGEST_PREFIX) &&
+      isLowerHex(taskDigest.slice(TASK_DIGEST_PREFIX.length), TASK_DIGEST_HEX_LENGTH);
+    const validGenesisSha256 = isLowerHex(taskDigest, 64);
+    if (!validBlake3 && !validGenesisSha256) {
       throw new GitSovereignOperationDenied('TASK_DIGEST_INVALID');
     }
     requireText(repoId, 'repo_id');
     if (!READ_OPERATIONS.has(operation)) {
       throw new GitSovereignOperationDenied('OPERATION_NOT_ALLOWLISTED');
     }
-    if (!args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length > 1) {
+    const allowedArgKeys = operation === 'log' ? new Set(['limit']) : new Set();
+    if (!args || typeof args !== 'object' || Array.isArray(args) ||
+        Object.keys(args).some((key) => !allowedArgKeys.has(key))) {
       throw new GitSovereignOperationDenied('OPERATION_ARGUMENTS_INVALID');
     }
     const repositoryPath = this.repositories.get(repoId);
