@@ -16,7 +16,7 @@ for dir in "${DIRS[@]}"; do
   fi
 done
 
-if matches="$(grep -rnE -- '(^|[[:space:]])Math\.random|^[[:space:]]*(import[[:space:]]+random|from[[:space:]]+random[[:space:]]+import)' "${DIRS[@]}")"; then
+if matches="$(grep -rnE -- 'Math\.random|^[[:space:]]*(import[[:space:]]+random|from[[:space:]]+random[[:space:]]+import)' "${DIRS[@]}")"; then
   printf '%s\n' "$matches" >&2
   printf '%s\n' 'status=DENY_WITH_RECOVERY' >&2
   printf '%s\n' 'reason=Non-cryptographic randomness was found in policy/evidence paths.' >&2
