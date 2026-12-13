@@ -6,12 +6,12 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="${GITSOVEREIGN_ROOT:-$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)}"
 cd "$ROOT_DIR"
 
-DIRS=(backend/policy backend/evidence)
+DIRS=(governance backend/evidence .github integration/sovereignty-pipes/providers)
 for dir in "${DIRS[@]}"; do
   if [[ ! -d "$dir" ]]; then
     printf 'status=NOT_RUN\n'
-    printf 'reason=Required scan directory is missing: %s\n' "$dir" >&2
-    printf '%s\n' 'next=Restore the policy/evidence directory or update the scanner scope explicitly; no clean result is claimed.' >&2
+    printf 'reason=Required policy/evidence/identity scan directory is missing: %s\n' "$dir" >&2
+    printf '%s\n' 'next=Restore the required repository policy/evidence/identity path or update the scanner scope explicitly; no clean result is claimed.' >&2
     exit 3
   fi
 done
@@ -26,7 +26,7 @@ else
   grep_status=$?
   if [[ "$grep_status" -eq 1 ]]; then
     printf '%s\n' 'status=PASS'
-    printf '%s\n' 'result=No non-cryptographic RNG found in the scanned policy/evidence paths.'
+    printf '%s\n' 'result=No non-cryptographic RNG found in governance, evidence, CI-policy, or provider-identity paths.'
   else
     printf 'status=FAIL_RECOVERABLE\n' >&2
     printf 'reason=grep exited %s while scanning policy/evidence paths.\n' "$grep_status" >&2
