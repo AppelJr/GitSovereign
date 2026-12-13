@@ -9,28 +9,28 @@ cd "$ROOT_DIR"
 DIRS=(backend/policy backend/evidence)
 for dir in "${DIRS[@]}"; do
   if [[ ! -d "$dir" ]]; then
-    printf 'status=NOT_RUN\\n'
-    printf 'reason=Required scan directory is missing: %s\\n' "$dir" >&2
-    printf '%s\\n' 'next=Restore the policy/evidence directory or update the scanner scope explicitly; no clean result is claimed.' >&2
+    printf 'status=NOT_RUN\n'
+    printf 'reason=Required scan directory is missing: %s\n' "$dir" >&2
+    printf '%s\n' 'next=Restore the policy/evidence directory or update the scanner scope explicitly; no clean result is claimed.' >&2
     exit 3
   fi
 done
 
-if matches="$(grep -rnE -- '(^|[[:space:]])Math\\.random|^[[:space:]]*(import[[:space:]]+random|from[[:space:]]+random[[:space:]]+import)' "${DIRS[@]}")"; then
-  printf '%s\\n' "$matches" >&2
-  printf '%s\\n' 'status=DENY_WITH_RECOVERY' >&2
-  printf '%s\\n' 'reason=Non-cryptographic randomness was found in policy/evidence paths.' >&2
-  printf '%s\\n' 'next=Replace the listed source with the approved cryptographic source and rerun the scan.' >&2
+if matches="$(grep -rnE -- '(^|[[:space:]])Math\.random|^[[:space:]]*(import[[:space:]]+random|from[[:space:]]+random[[:space:]]+import)' "${DIRS[@]}")"; then
+  printf '%s\n' "$matches" >&2
+  printf '%s\n' 'status=DENY_WITH_RECOVERY' >&2
+  printf '%s\n' 'reason=Non-cryptographic randomness was found in policy/evidence paths.' >&2
+  printf '%s\n' 'next=Replace the listed source with the approved cryptographic source and rerun the scan.' >&2
   exit 4
 else
   grep_status=$?
   if [[ "$grep_status" -eq 1 ]]; then
-    printf '%s\\n' 'status=PASS'
-    printf '%s\\n' 'result=No non-cryptographic RNG found in the scanned policy/evidence paths.'
+    printf '%s\n' 'status=PASS'
+    printf '%s\n' 'result=No non-cryptographic RNG found in the scanned policy/evidence paths.'
   else
-    printf 'status=FAIL_RECOVERABLE\\n' >&2
-    printf 'reason=grep exited %s while scanning policy/evidence paths.\\n' "$grep_status" >&2
-    printf '%s\\n' 'next=Inspect the visible filesystem/permission diagnostic and rerun.' >&2
+    printf 'status=FAIL_RECOVERABLE\n' >&2
+    printf 'reason=grep exited %s while scanning policy/evidence paths.\n' "$grep_status" >&2
+    printf '%s\n' 'next=Inspect the visible filesystem/permission diagnostic and rerun.' >&2
     exit "$grep_status"
   fi
 fi
