@@ -54,6 +54,12 @@ jobs:
           bash scripts/check_no_secrets.sh
           bash scripts/check_no_rng_in_policy.sh
 
+      - name: Test policy-RNG scanner outcomes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash tests/test_check_no_rng_in_policy.sh
+
       - name: Verify Python
         shell: bash
         run: |
