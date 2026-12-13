@@ -127,7 +127,8 @@ class GitSovereignOperationAdapter {
       repo_id: repoId,
       capability: 'git.read.' + operation,
     });
-    if (!claims || claims.decision !== 'ALLOW' ||
+    if (!claims || claims.signature_verified !== true ||
+        claims.issuer !== 'gateone' || claims.decision !== 'ALLOW' ||
         claims.task_id !== taskId ||
         claims.task_digest !== taskDigest ||
         claims.repo_id !== repoId ||
