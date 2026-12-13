@@ -33,9 +33,7 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
-          if git config --get-all http.extraheader >/dev/null 2>&1; then
-            git config --unset-all http.extraheader
-          fi
+          # Authorization is scoped to the fetch invocation via git -c; no persistent header is configured.
           git submodule update --init --recursive
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
           echo "CHECKOUT_MODE=native-git"
