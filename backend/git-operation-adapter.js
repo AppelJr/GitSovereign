@@ -102,10 +102,11 @@ class GitSovereignOperationAdapter {
     }
     const taskId = requireText(task.task_id, 'task_id');
     const taskDigest = requireText(task.task_digest, 'task_digest');
-    const validBlake3 = taskDigest.startsWith(TASK_DIGEST_PREFIX) &&
+    const validBlake3Prefixed = taskDigest.startsWith(TASK_DIGEST_PREFIX) &&
       isLowerHex(taskDigest.slice(TASK_DIGEST_PREFIX.length), TASK_DIGEST_HEX_LENGTH);
+    const validGenesisBlake3 = isLowerHex(taskDigest, TASK_DIGEST_HEX_LENGTH);
     const validGenesisSha256 = isLowerHex(taskDigest, 64);
-    if (!validBlake3 && !validGenesisSha256) {
+    if (!validBlake3Prefixed && !validGenesisBlake3 && !validGenesisSha256) {
       throw new GitSovereignOperationDenied('TASK_DIGEST_INVALID');
     }
     requireText(repoId, 'repo_id');
