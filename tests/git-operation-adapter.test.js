@@ -166,3 +166,21 @@ test('SCAR must be durable before the adapter can be constructed', (t) => {
   scar.durable = false;
   assert.throws(() => makeAdapter(repo, { scar }), /durable signed SCAR recorder/);
 });
+
+
+test('accepts Genesis bare BLAKE3-512 task envelope digests', async (t) => {
+  const repo = fixture(t);
+  const { adapter } = makeAdapter(repo);
+  const blake3Task = {
+    task_id: 'task-gitsov-blake3',
+    task_digest: 'c'.repeat(128),
+  };
+  const result = await adapter.execute({
+    task: blake3Task,
+    authorizationReceipt: { signed: 'opaque-gate-receipt' },
+    repoId: 'repo:test',
+    operation: 'status',
+  });
+  assert.equal(result.status, 'PASS');
+  assert.equal(result.task_digest, blake3Task.task_digest);
+});
