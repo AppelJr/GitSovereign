@@ -87,8 +87,12 @@ def evaluate(root: Path | str | None = None) -> tuple[dict, int]:
             failures.append(f"WORKFLOW_CONTENTS_NOT_READ_ONLY:{relative}")
         if re.search(r"(?im)^\s*continue-on-error\s*:\s*true\s*(?:#.*)?$", content):
             failures.append(f"WORKFLOW_CONTINUE_ON_ERROR_BYPASS:{relative}")
-        if re.search(r"(?m)\|\|\s*(?:true|:)(?:\s|$)", content):
+        if re.search(r"(?m)\|\|\s*(?:true|:|exit\s+0)(?:\s|$)", content):
             failures.append(f"WORKFLOW_SHELL_SUCCESS_BYPASS:{relative}")
+        if re.search(r"(?im)\bflake8\b[^\n]*\s--exit-zero(?:\s|$)", content):
+            failures.append(f"WORKFLOW_LINT_EXIT_ZERO_BYPASS:{relative}")
+        if re.search(r"(?im)\bnpm\s+run\s+(?:build|test|lint)\b[^\n]*\s--if-present(?:\s|$)", content):
+            failures.append(f"WORKFLOW_OPTIONAL_CHECK_BYPASS:{relative}")
         if re.search(r"(?im)^\s*uses\s*:\s*actions/checkout(?:@|\s|$)", content):
             failures.append(f"WORKFLOW_EXTERNAL_CHECKOUT_ACTION:{relative}")
         checks.append({"check": "workflow_read_only_and_no_bypass", "path": relative,
