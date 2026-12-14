@@ -86,5 +86,36 @@ class ParseTasksTests(unittest.TestCase):
         self.assertIn("TASK_PASS_TIMESTAMP_INVALID:PO.1.1", failures)
 
 
+class WorkflowBypassTests(unittest.TestCase):
+    def test_shell_success_bypasses_are_rejected(self):
+        for command in ("pytest || true", "npm test || :", "npm audit || exit 0"):
+            with self.subTest(command=command):
+                self.assertIn("SHELL_SUCCESS_BYPASS", WATCHDOG.workflow_bypass_findings(command))
+
+    def test_continue_on_error_is_rejected(self):
+        self.assertIn(
+            "CONTINUE_ON_ERROR_BYPASS",
+            WATCHDOG.workflow_bypass_findings("      continue-on-error: true"),
+        )
+
+    def test_warning_only_lint_is_rejected(self):
+        self.assertIn(
+            "LINT_EXIT_ZERO_BYPASS",
+            WATCHDOG.workflow_bypass_findings("run: flake8 . --exit-zero"),
+        )
+
+    def test_optional_project_build_is_rejected(self):
+        self.assertIn(
+            "OPTIONAL_PROJECT_CHECK_BYPASS",
+            WATCHDOG.workflow_bypass_findings("run: npm run build --if-present"),
+        )
+
+    def test_always_cleanup_is_not_a_success_bypass(self):
+        self.assertEqual(
+            [],
+            WATCHDOG.workflow_bypass_findings("if: always()\\nrun: docker compose down"),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
