@@ -4,18 +4,18 @@
   "nist_80053_version": "Rev.5 (incl. 5.2.0)",
   "mapping_path": "compliance/ssdf-80053-mapping-v0.1.yaml",
   "checklist_path": "compliance/ssdf-42-task-checklist-v0.1.yaml",
+  "classification_path": "compliance/ssdf-task-classification-v0.1.yaml",
   "required_task_count": 42,
   "required_workflows": [
     ".github/workflows/ci.yml",
     ".github/workflows/ci-sovereign.yml",
     ".github/workflows/python-ci.yml",
-    ".github/workflows/Quart.yml",
     ".github/workflows/repository-watchdog.yml",
     ".github/workflows/ssdf-enforcement.yml"
   ],
   "forbid_continue_on_error": true,
-  "forbid_shell_success_bypasses": false,
-  "forbid_external_checkout_actions": false,
+  "forbid_shell_success_bypasses": true,
+  "forbid_external_checkout_actions": true,
   "checkout_mode": "native-git",
   "default_decision": "pass/fail",
   "initial_implementation_status": "RUN",
@@ -30,6 +30,7 @@
   },
   "required_control_artifacts": [
     "compliance/ssdf-operating-controls-v1.0.md",
+    "compliance/ssdf-task-classification-v0.1.yaml",
     "compliance/ssdf-threat-model-gitsovereign-v1.0.md",
     "compliance/ssdf-vulnerability-response-v1.0-DRAFT.md",
     "compliance/third-party-component-inventory-v1.0.json"
