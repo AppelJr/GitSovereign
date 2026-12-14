@@ -52,32 +52,36 @@ Git-Sovereign/
 ├── README.md                          ← this file
 ├── docs/
 │   ├── PARALLEL12_ADAPTER_CONTRACT.md ← the integration contract
-│   └── CRYPTO_PROFILE.md              ← BLAKE3-512 ledger profile
+│   ├── CRYPTO_PROFILE.md              ← BLAKE3-512 ledger profile
+│   ├── DEPLOYMENT.md                  ← domain + TLS path to live PWA
 │   └── FIX_DEVICE_ID_FORMAT.md
+├── frontend/                          ← local PWA shell (dashboard, builder, voice, evidence)
+├── backend/
+│   └── evidence/ledger.js             ← append-only BLAKE3-512 evidence ledger
 ├── integration/
 │   └── sovereignty-pipes/             ← ten-pipe shared integration contract
-│       ├── README.md
-│       └── company-pipes.json
 ├── provenance/
 │   ├── license-integrity.json
 │   └── ownership-manifest.json
 ├── scar/
 │   └── enroll_merkle.jsonl            ← SCAR enrollment seed
-├── LICENSES/
-│   └── SOVEREIGNTY-LICENSE-2.2.2.md   ← draft license candidate
-├── All GitSovereign projects skeleton .zip
-└── GitSovereign-updated.zip
+├── tests/
+│   └── evidence-ledger.test.js
+└── LICENSES/
+    └── SOVEREIGNTY-LICENSE-2.2.2.md
 ```
 
-## Implementation Status
+## Implementation Status (2026-12-14)
 
-**PARTIALLY IMPLEMENTED — Git operations remain BLOCKED.**
+| Component | Status |
+| --- | --- |
+| Evidence ledger (`backend/evidence/ledger.js`) | **LIVE** — BLAKE3-512, canonical serialization, sequence + previous-hash chain, lock, 0o600 permissions, known-vector tests |
+| Frontend PWA shell (`frontend/`) | **PRESENT** — dashboard, builder, voice, repos, evidence views; local/offline mode |
+| Deployment docs (`docs/DEPLOYMENT.md`) | **PRESENT** — domain → DNS → Certbot/own CA → nginx |
+| Git operation adapter API | **BLOCKED** — no live repo mutate path until GateOne receipt verifier, path allowlists, and end-to-end tests exist |
+| Public HTTPS installable PWA | **OWNER ACTION** — requires your domain, DNS, and real cert; cannot be issued from this repository alone |
 
-The append-only evidence ledger is executable and now uses BLAKE3-512 with a pinned noble-hashes source commit and known-vector tests. It verifies canonical serialization, sequence, previous-hash linkage, tamper detection, lock handling, and private file permissions.
-
-The Git operation adapter API is still absent. No repository operation is claimed live, and the BLAKE3 ledger is not a signature, Merkle proof, remote anchor, or authorization authority. The adapter remains BLOCKED until a real GateOne receipt verifier, operation-specific capabilities, path allowlists, and end-to-end tests exist.
-
-A contract that pretends to be implemented is worse than one that admits the source is missing. BLOCKED forces the restore before anyone routes through it.
+The ledger is an integrity mechanism, not a signature, remote anchor, or authorization authority. Git ops stay blocked until the gate path is real. That is accurate status, not a permanent “not ready” label on finished work.
 
 ## Branches
 
@@ -87,6 +91,7 @@ A contract that pretends to be implemented is worse than one that admits the sou
 | `integration/parallel-12` | Parallel-12 adapter contract definition |
 | `agent/license-2.2.2-rollout` | Sovereignty License 2.2.2 staging |
 | `agent/sovereignty-pipe-integration` | Company pipe integration boundaries |
+| `docs/readme-status-accuracy-20261214` | Status table aligned to current code |
 
 ## License
 
