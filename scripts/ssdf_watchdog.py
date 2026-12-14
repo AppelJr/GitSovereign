@@ -23,6 +23,22 @@ TASK_START_RE = re.compile(r"^\s*- task:\s*([A-Z]{2}\.\d+\.\d+)\s*$", re.MULTILI
 ALLOWED_STATUSES = {"PASS", "FAIL", "BLOCKED", "NOT_RUN", "STALE", "UNPROVEN"}
 
 
+
+def workflow_bypass_findings(content: str) -> list[str]:
+    """Detect constructs that can turn failed or absent checks into green runs."""
+    findings: list[str] = []
+    patterns = (
+        (r"(?im)^\s*continue-on-error\s*:\s*true\s*(?:#.*)?$", "CONTINUE_ON_ERROR_BYPASS"),
+        (r"(?m)\|\|\s*(?:true|:|exit\s+0)(?:\s|$)", "SHELL_SUCCESS_BYPASS"),
+        (r"(?im)\bflake8\b[^\n]*\s--exit-zero(?:\s|$)", "LINT_EXIT_ZERO_BYPASS"),
+        (r"(?im)\bnpm\s+run\s+(?:build|test|lint)\b[^\n]*\s--if-present(?:\s|$)", "OPTIONAL_PROJECT_CHECK_BYPASS"),
+    )
+    for pattern, code in patterns:
+        if re.search(pattern, content):
+            findings.append(code)
+    return findings
+
+
 def _field(block: str, name: str) -> str | None:
     match = re.search(rf"(?m)^\s+{re.escape(name)}:\s*(.*?)\s*$", block)
     return match.group(1).strip() if match else None
@@ -143,6 +159,9 @@ def main() -> int:
     version = policy.get("policy_version")
     if not isinstance(version, str) or not version:
         failures.append("POLICY_VERSION_MISSING")
+    for key in ("forbid_continue_on_error", "forbid_shell_success_bypasses", "forbid_external_checkout_actions"):
+        if policy.get(key) is not True:
+            failures.append("ZERO_TOLERANCE_POLICY_NOT_ENFORCED:" + key)
 
     try:
         head = subprocess.check_output(
@@ -177,10 +196,8 @@ def main() -> int:
         for path in workflow_files:
             rel = path.relative_to(ROOT).as_posix()
             content = path.read_text(encoding="utf-8")
-            if re.search(r"(?im)^\s*continue-on-error\s*:\s*true\s*(?:#.*)?$", content):
-                failures.append("CONTINUE_ON_ERROR_BYPASS:" + rel)
-            if re.search(r"(?m)\|\|\s*(?:true|:)(?:\s|$)", content):
-                failures.append("SHELL_SUCCESS_BYPASS:" + rel)
+            for finding in workflow_bypass_findings(content):
+                failures.append(finding + ":" + rel)
             if re.search(r"(?im)^\s*uses\s*:\s*actions/checkout(?:@|\s|$)", content):
                 failures.append("EXTERNAL_CHECKOUT_ACTION:" + rel)
     else:
