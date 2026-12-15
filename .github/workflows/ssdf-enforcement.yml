@@ -144,21 +144,18 @@ jobs:
           PY
 
       - name: Run SSDF watchdog unit tests
-        if: always()
         shell: bash
         run: |
           set -Eeuo pipefail
           python3 -m unittest discover -s tests -p "test_*.py"
 
       - name: Run SSDF watchdog
-        if: always()
         shell: bash
         run: |
           set -Eeuo pipefail
           python3 scripts/ssdf_watchdog.py
 
       - name: Run evidence ledger checks
-        if: always()
         shell: bash
         run: |
           set -Eeuo pipefail
