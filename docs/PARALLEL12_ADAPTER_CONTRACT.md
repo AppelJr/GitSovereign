@@ -18,7 +18,7 @@ authorization authority and must not be invoked directly by the model router.
 
 ## Default deny
 
-- Read-only inspection is the default capability.
+- Read-only inspection is the intended first capability; it is not currently exposed by a live adapter.
 - Branch creation requires an explicit repository-scoped capability.
 - File writes require path allowlists and explicit approval.
 - Push, merge, deletion, deployment, force update, and protected-branch
@@ -29,9 +29,9 @@ authorization authority and must not be invoked directly by the model router.
 
 ## Implementation status
 
-The repository contains a reviewable BLAKE3-512 append-only evidence ledger in `backend/evidence/ledger.js`, with known-vector and tamper-detection tests. The ledger is an integrity hash chain, not a signature, Merkle proof, remote anchor, or authorization system.
+The repository contains a BLAKE3-512 append-only evidence ledger in `backend/evidence/ledger.js`. On main commit `3b9dfe66bf21e8c3d8ecf009c6fc7042ec66ba90`, CI run #54 executed 12 ledger tests successfully. The ledger is an integrity hash chain, not a signature, Merkle proof, remote anchor, or authorization system.
 
-The Git operation adapter API is still absent. This branch does not invent Git execution endpoints or claim a working repository-operation adapter. Git operations remain **BLOCKED** until the real adapter is restored or implemented with task-bound GateOne receipt verification, path allowlists, operation-specific capabilities, and independent tests.
+The Git operation adapter API and GateOne receipt verifier are **NOT_IMPLEMENTED**. Read-only inspection is the intended first capability, but no live status/log/diff/show endpoint exists. This contract must not be treated as executable or used to route repository operations until a task-bound GateOne receipt verifier, repository identity binding, operation allowlists, and independent end-to-end tests exist.
 
 
 ## GateOne receipt profile
