@@ -1,11 +1,11 @@
-[![Quart App CI](https://github.com/AppelJr/Git-Sovereign/actions/workflows/Quart.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/Quart.yml) [![Python CI](https://github.com/AppelJr/Git-Sovereign/actions/workflows/python-ci.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/python-ci.yml) [![CI](https://github.com/AppelJr/Git-Sovereign/actions/workflows/ci.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/ci.yml) [![Repository Watchdog](https://github.com/AppelJr/Git-Sovereign/actions/workflows/repository-watchdog.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/repository-watchdog.yml)
+[![Quart App CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/Quart.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/Quart.yml) [![Python CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/python-ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/python-ci.yml) [![CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/ci.yml) [![Repository Watchdog](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/repository-watchdog.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/repository-watchdog.yml)
 # Git-Sovereign
 
-Governed repository-operation adapter for the Parallel-12 sovereign stack.
+Target governed repository-operation adapter for the Parallel-12 sovereign stack. The current runtime implements a BLAKE3-512 evidence ledger and an offline OpenAI request/response adapter; it does not yet expose Git repository inspection or mutation endpoints.
 
 Git-Sovereign is **not** an authorization authority. It never decides who may act. It executes narrow, pre-authorized Git operations and returns structured evidence. All authority flows through the chain above it. All proof flows through the chain below it.
 
-## The Stack
+## Target Stack (Integration Contract — Not a Live Call Path)
 
 ```
 Genesis ──────── emits immutable TaskEnvelopes
@@ -24,7 +24,7 @@ SCAR ─────────── records request, decision, repository ide
                    result, and evidence references
 ```
 
-## Required Call Path
+## Required Call Path (Not Yet Wired)
 
 1. **Genesis** supplies an immutable task envelope and target repository identity.
 2. **GateOne** verifies the authenticated requester and capability.
@@ -36,7 +36,7 @@ SCAR ─────────── records request, decision, repository ide
 
 The model router must never invoke Git-Sovereign directly. Every call enters through Genesis.
 
-## Default Deny
+## Default-Deny Contract (Runtime Adapter Not Yet Implemented)
 
 - Read-only inspection is the default capability.
 - Branch creation requires an explicit repository-scoped capability.
@@ -71,13 +71,42 @@ Git-Sovereign/
 
 ## Implementation Status
 
-**PARTIALLY IMPLEMENTED — Git operations remain BLOCKED.**
+<badge color="success">VERIFIED COMPONENT</badge> **BLAKE3-512 evidence ledger**
 
-The append-only evidence ledger is executable and now uses BLAKE3-512 with a pinned noble-hashes source commit and known-vector tests. It verifies canonical serialization, sequence, previous-hash linkage, tamper detection, lock handling, and private file permissions.
+- Source: `backend/evidence/ledger.js`.
+- Current main commit reviewed: `3b9dfe66bf21e8c3d8ecf009c6fc7042ec66ba90`.
+- CI run #54: success.
+- Evidence-ledger tests: **12 passed, 0 failed**.
+- OpenAI provider request/response contract tests: **8 passed, 0 failed**.
+- The ledger verifies canonical JSON, official BLAKE3 empty-input vector, sequence, previous-hash linkage, tamper detection, lock handling, symlink rejection, incomplete-record rejection, and private file permissions.
+- The ledger is an integrity hash chain only. It is not a digital signature, Merkle proof, remote anchor, GateOne authorization, or independent SCAR verifier.
 
-The Git operation adapter API is still absent. No repository operation is claimed live, and the BLAKE3 ledger is not a signature, Merkle proof, remote anchor, or authorization authority. The adapter remains BLOCKED until a real GateOne receipt verifier, operation-specific capabilities, path allowlists, and end-to-end tests exist.
+<badge color="warning">NOT IMPLEMENTED</badge> **Git repository inspection adapter**
 
-A contract that pretends to be implemented is worse than one that admits the source is missing. BLOCKED forces the restore before anyone routes through it.
+- No Git operation API is present in the current runtime.
+- Read-only inspection is the intended default capability, but no live `status`, `log`, `diff`, or `show` endpoint is exposed.
+- The GateOne task-bound receipt verifier is not integrated into this repository.
+- No repository operation is claimed live. The target contract remains non-executable until receipt verification, repository identity binding, operation allowlists, and end-to-end tests are implemented.
+
+**Provider lane status**
+
+- OpenAI request/response adapter: implemented for offline request construction and response normalization; 8 contract tests passed.
+- OpenAI live transport: explicitly disabled; `executeLive()` denies with `LIVE_TRANSPORT_NOT_ENABLED`.
+- Anthropic, xAI, GitHub, DuckAI lanes: adapter binding required; no live provider call is claimed.
+- Unassigned company lanes: fail closed.
+
+**Write and deployment boundary**
+
+Push, merge, file writes, branch deletion, force updates, protected-branch changes, and deployment are not exposed by this repository. These operations require separate owner-authorized capabilities and are outside the current read-only inspection target.
+
+**Other workflow evidence**
+
+- Quart App CI #51: success.
+- Python CI #52: success.
+- Repository Watchdog #33: success.
+- `ci-sovereign.yml` is manual-dispatch only; no run is claimed here.
+
+The current status and evidence boundaries are maintained in [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
 
 ## Branches
 
@@ -96,6 +125,6 @@ Sovereignty License 2.2.2 (draft candidate — see `LICENSES/SOVEREIGNTY-LICENSE
 
 - Ownership manifest: `provenance/ownership-manifest.json`
 - License integrity record: `provenance/license-integrity.json`
-- SCAR enrollment: `scar/enroll_merkle.jsonl`
+- SCAR enrollment seed: `scar/enroll_merkle.jsonl` (**UNSIGNED**; `signed: false`, `entry_hash: pending`)
 
-No credentials. No tokens. No silent uploads. Authority is explicit, evidence is append-only, and the default answer is no.
+No credentials. No tokens. No silent uploads. Design intent: authority is explicit, evidence is append-only, and the default answer is no. Runtime capabilities remain limited to the verified components above.
