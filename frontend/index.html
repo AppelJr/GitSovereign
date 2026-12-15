@@ -16,6 +16,7 @@
       <button class="nav-item" data-view="builder">Builder</button>
       <button class="nav-item" data-view="voice">Voice</button>
       <button class="nav-item" data-view="repos">Repositories</button>
+      <button class="nav-item" data-view="library">Library</button>
       <button class="nav-item" data-view="evidence">Evidence</button>
       <div class="sidebar-footer">
         MODE: LOCAL/OFFLINE<br/>
@@ -24,7 +25,6 @@
     </nav>
 
     <main class="main">
-      <!-- DASHBOARD -->
       <section id="view-dashboard">
         <header class="page-header">
           <div>
@@ -43,7 +43,6 @@
         </div>
       </section>
 
-      <!-- BUILDER -->
       <section id="view-builder" style="display:none">
         <header class="page-header">
           <div><h1>Builder</h1><p>Drag widgets onto the canvas. Layout state is saved locally.</p></div>
@@ -62,7 +61,6 @@
         </div>
       </section>
 
-      <!-- VOICE -->
       <section id="view-voice" style="display:none">
         <header class="page-header">
           <div><h1>Voice</h1><p>Piper neural TTS. Runs on-device. Nothing recorded leaves this session.</p></div>
@@ -82,13 +80,21 @@
         </div>
       </section>
 
-      <!-- REPOS -->
       <section id="view-repos" style="display:none">
         <header class="page-header"><div><h1>Repositories</h1><p>Connected via your own git remotes. No hosted lock-in.</p></div></header>
         <div class="panel"><p style="color:var(--muted)">Configure remotes in <code>backend/server/config.json</code>.</p></div>
       </section>
 
-      <!-- EVIDENCE -->
+      <section id="view-library" style="display:none">
+        <header class="page-header">
+          <div>
+            <h1>Library</h1>
+            <p>First-party catalog of Sovereignty stack modules. No third-party viewer.</p>
+          </div>
+        </header>
+        <div id="library-root"></div>
+      </section>
+
       <section id="view-evidence" style="display:none">
         <header class="page-header"><div><h1>Evidence</h1><p>Append-only. Every authorization decision, visible.</p></div></header>
         <div class="panel"><div id="evidence-full-feed"></div></div>
@@ -98,6 +104,5 @@
 
   <script src="dashboard/dashboard.js" type="module"></script>
   <script src="builder/builder.js" type="module"></script>
-  <script src="voice/piper-engine.js" type="module"></script>
 </body>
 </html>

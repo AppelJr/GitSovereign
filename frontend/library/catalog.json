@@ -1,0 +1,58 @@
+{
+  "schema": "gitsovereign-library-catalog/1.0",
+  "updated": "2026-12-14",
+  "owner": "AppelJr",
+  "note": "First-party index only. No third-party CDN. Paths are owner-controlled GitHub or local mirrors.",
+  "categories": [
+    {
+      "id": "core",
+      "label": "Core control plane",
+      "entries": [
+        {"id": "gateone", "name": "gateone", "role": "Authority gate / PQC / SCAR", "visibility": "public"},
+        {"id": "Genesis", "name": "Genesis", "role": "Origin routing — never invents authority", "visibility": "public"},
+        {"id": "GitSovereign", "name": "GitSovereign", "role": "Governed Git adapter + evidence + PWA shell", "visibility": "public"},
+        {"id": "Sovereignty-AI-Gate", "name": "Sovereignty-AI-Gate", "role": "Policy capability enforcement", "visibility": "public"},
+        {"id": "Sovereignty-Risk-Engine-Runtime-Assurance", "name": "Sovereignty-Risk-Engine-Runtime-Assurance", "role": "Risk decision / runtime assurance", "visibility": "public"}
+      ]
+    },
+    {
+      "id": "crypto",
+      "label": "Crypto / PQC",
+      "entries": [
+        {"id": "mldsa-native", "name": "mldsa-native", "role": "ML-DSA / FIPS 204", "visibility": "public"},
+        {"id": "mlkem-native", "name": "mlkem-native", "role": "ML-KEM / FIPS 203", "visibility": "public"},
+        {"id": "BLAKE3-QResist", "name": "BLAKE3-QResist", "role": "BLAKE3 + Q-Resist", "visibility": "private"},
+        {"id": "Q-Resist", "name": "Q-Resist", "role": "Kill-switch / integrity", "visibility": "private"},
+        {"id": "slhdsa-c", "name": "slhdsa-c", "role": "SLH-DSA", "visibility": "public"}
+      ]
+    },
+    {
+      "id": "compliance",
+      "label": "Compliance stacks",
+      "entries": [
+        {"id": "openai-compliance-stack", "name": "openai-compliance-stack", "role": "OpenAI lane compliance", "visibility": "public"},
+        {"id": "spacexsi-compliance-stack", "name": "spacexsi-compliance-stack", "role": "SpaceXSI baseline", "visibility": "public"},
+        {"id": "Anthropic-compliance-stack", "name": "Anthropic-compliance-stack", "role": "Anthropic lane", "visibility": "public"},
+        {"id": "AI-SI-Universal-Loss-Prevention-Audit", "name": "AI-SI-Universal-Loss-Prevention-Audit", "role": "ULPA accounting", "visibility": "public"}
+      ]
+    },
+    {
+      "id": "product",
+      "label": "Product / client",
+      "entries": [
+        {"id": "Sovereignty-AI-Studio_v1.0.1", "name": "Sovereignty-AI-Studio_v1.0.1", "role": "Studio / multimedia", "visibility": "public"},
+        {"id": "DevAssist420", "name": "DevAssist420", "role": "OAuth / coordinator (not authority)", "visibility": "public"},
+        {"id": "FamilyGuard", "name": "FamilyGuard", "role": "Family safety", "visibility": "public"},
+        {"id": "NeuralScene-iOS", "name": "NeuralScene-iOS", "role": "SwiftUI Metal on-device", "visibility": "private"},
+        {"id": "every-cloud-for-everyone", "name": "every-cloud-for-everyone", "role": "Client encryption / cloud sealing", "visibility": "public"}
+      ]
+    },
+    {
+      "id": "tooling",
+      "label": "Tooling (first-party)",
+      "entries": [
+        {"id": "valgrind-varlat", "name": "Valgrind Memcheck VARLAT", "role": "Variable-latency / secret-operand checks (patch under review)", "visibility": "local", "note": "Patch supplied 2026-12-14; not a third-party SaaS"}
+      ]
+    }
+  ]
+}
