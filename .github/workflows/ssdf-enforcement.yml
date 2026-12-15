@@ -78,6 +78,11 @@ jobs:
           set -Eeuo pipefail
           bash tests/test_check_no_secrets.sh
 
+      - name: Test policy RNG scanner fail-closed behavior
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash tests/test_check_no_rng_in_policy.sh
       - name: Enforce repository secret and policy-RNG guards
         shell: bash
         run: |
@@ -101,6 +106,7 @@ jobs:
               "scripts/check_no_secrets.sh",
               "scripts/check_no_rng_in_policy.sh",
               "tests/test_check_no_secrets.sh",
+              "tests/test_check_no_rng_in_policy.sh",
               "tests/test_ssdf_watchdog.py",
           ]
 
@@ -138,12 +144,14 @@ jobs:
           PY
 
       - name: Run SSDF watchdog unit tests
+        if: always()
         shell: bash
         run: |
           set -Eeuo pipefail
           python3 -m unittest discover -s tests -p "test_*.py"
 
       - name: Run SSDF watchdog
+        if: always()
         shell: bash
         run: |
           set -Eeuo pipefail

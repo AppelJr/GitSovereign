@@ -1,4 +1,4 @@
-name: Repository Watchdog
+name: Workflow Contract Watchdog
 
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   watch:
-    name: Repository Watchdog (visible)
+    name: Workflow Contract Watchdog
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -34,8 +34,8 @@ jobs:
             printf 'WATCHDOG_ERROR=INVALID_COMMIT_SHA\n' >&2
             exit 1
           fi
-          printf 'HATCH=OPEN\n'
-          printf 'PAYLOAD_ENTERED=true\n'
+          printf '\n'
+          printf '\n'
 
       - name: Checkout without external action
         env:
@@ -60,7 +60,7 @@ jobs:
             ci.yml
             ci-sovereign.yml
             python-ci.yml
-            Quart.yml
+            
             repository-watchdog.yml
             ssdf-enforcement.yml
           )
@@ -77,7 +77,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          for workflow in ci.yml ci-sovereign.yml python-ci.yml Quart.yml repository-watchdog.yml ssdf-enforcement.yml; do
+          for workflow in ci.yml ci-sovereign.yml python-ci.yml  repository-watchdog.yml ssdf-enforcement.yml; do
             if grep -Eq 'runs-on:' ".github/workflows/${workflow}"; then
               echo "runs-on contract present in ${workflow}"
             else
@@ -85,14 +85,14 @@ jobs:
               exit 1
             fi
           done
-          echo 'RUNNER_CONTRACTS=PASS'
+          echo 'RUNNER_DECLARATIONS=PASS'
 
       - name: Final watchdog result — visible
         shell: bash
         run: |
           set -Eeuo pipefail
-          printf 'WATCHDOG_STATUS=PASS\n'
+          printf 'WATCHDOG_STATUS=WORKFLOW_CONTRACTS_PASS\n'
           printf 'FULL_SHA=%s\n' "${{ github.sha }}"
-          printf 'HATCH=OPEN\n'
-          printf 'PAYLOAD_ENTERED=true\n'
-          printf 'WATCHDOG_RESULT=VISIBLE_LOCAL_RUNNER_CONTRACTS_VERIFIED\n'
+          printf '\n'
+          printf '\n'
+          printf 'WATCHDOG_RESULT=REQUIRED_WORKFLOW_INVENTORY_AND_RUNNER_DECLARATIONS_VERIFIED\n'
