@@ -1,11 +1,11 @@
-[![Quart App CI](https://github.com/AppelJr/Git-Sovereign/actions/workflows/Quart.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/Quart.yml) [![Python CI](https://github.com/AppelJr/Git-Sovereign/actions/workflows/python-ci.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/python-ci.yml) [![CI](https://github.com/AppelJr/Git-Sovereign/actions/workflows/ci.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/ci.yml) [![Repository Watchdog](https://github.com/AppelJr/Git-Sovereign/actions/workflows/repository-watchdog.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/repository-watchdog.yml)
+[![Quart App CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/Quart.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/Quart.yml) [![Python CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/python-ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/python-ci.yml) [![CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/ci.yml) [![Repository Watchdog](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/repository-watchdog.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/repository-watchdog.yml)
 # Git-Sovereign
 
-Governed repository-operation adapter for the Parallel-12 sovereign stack.
+Target governed repository-operation adapter for the Parallel-12 sovereign stack. The current runtime implements a BLAKE3-512 evidence ledger and an offline OpenAI request/response adapter; it does not yet expose Git repository inspection or mutation endpoints.
 
 Git-Sovereign is **not** an authorization authority. It never decides who may act. It executes narrow, pre-authorized Git operations and returns structured evidence. All authority flows through the chain above it. All proof flows through the chain below it.
 
-## The Stack
+## Target Stack (Integration Contract — Not a Live Call Path)
 
 ```
 Genesis ──────── emits immutable TaskEnvelopes
@@ -24,7 +24,7 @@ SCAR ─────────── records request, decision, repository ide
                    result, and evidence references
 ```
 
-## Required Call Path
+## Required Call Path (Not Yet Wired)
 
 1. **Genesis** supplies an immutable task envelope and target repository identity.
 2. **GateOne** verifies the authenticated requester and capability.
@@ -36,7 +36,7 @@ SCAR ─────────── records request, decision, repository ide
 
 The model router must never invoke Git-Sovereign directly. Every call enters through Genesis.
 
-## Default Deny
+## Default-Deny Contract (Runtime Adapter Not Yet Implemented)
 
 - Read-only inspection is the default capability.
 - Branch creation requires an explicit repository-scoped capability.
@@ -101,6 +101,6 @@ Sovereignty License 2.2.2 (draft candidate — see `LICENSES/SOVEREIGNTY-LICENSE
 
 - Ownership manifest: `provenance/ownership-manifest.json`
 - License integrity record: `provenance/license-integrity.json`
-- SCAR enrollment: `scar/enroll_merkle.jsonl`
+- SCAR enrollment seed: `scar/enroll_merkle.jsonl` (**UNSIGNED**; `signed: false`, `entry_hash: pending`)
 
-No credentials. No tokens. No silent uploads. Authority is explicit, evidence is append-only, and the default answer is no.
+No credentials. No tokens. No silent uploads. Design intent: authority is explicit, evidence is append-only, and the default answer is no. Runtime capabilities remain limited to the verified components above.
