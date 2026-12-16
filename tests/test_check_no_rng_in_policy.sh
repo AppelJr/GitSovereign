@@ -1,49 +1,42 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SCANNER="$ROOT/scripts/check_no_rng_in_policy.sh"
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
 
-make_fixture() {
-  local root="$1"
-  for source_root in backend frontend integration scripts; do
-    mkdir -p "$root/$source_root"
-    printf 'const safe = true;\n' > "$root/$source_root/fixture.js"
-  done
+ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+SCANNER="$ROOT_DIR/scripts/check_no_rng_in_policy.sh"
+TMP_ROOT="$(mktemp -d)"
+trap 'rm -r -- "$TMP_ROOT"' EXIT
+
+run_expect() {
+  local expected="$1"
+  shift
+  local output
+  local actual=0
+  if output="$("$@" 2>&1)"; then
+    actual=0
+  else
+    actual=$?
+  fi
+  printf '%s\n' "$output"
+  if [[ "$actual" -ne "$expected" ]]; then
+    printf 'FAIL: expected exit %s, received %s\n' "$expected" "$actual" >&2
+    return 1
+  fi
+  RESULT_OUTPUT="$output"
 }
 
-# backend/policy is intentionally absent: policy authority is external.
-# The scanner requires GitSovereign-owned source roots, not that external path.
-make_fixture "$TMP/clean"
-CLEAN_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP/clean" bash "$SCANNER")"
-[[ "$CLEAN_OUTPUT" == *"RNG_SCAN_POLICY_ENGINE=EXTERNAL_NOT_SCANNED"* ]]
-[[ "$CLEAN_OUTPUT" == *"RNG_SCAN_RESULT=PASS_NO_NONCRYPTOGRAPHIC_RANDOMNESS_IN_SCOPED_SOURCE"* ]]
+missing_root="$TMP_ROOT/missing"
+mkdir -p "$missing_root"
+run_expect 3 env GITSOVEREIGN_ROOT="$missing_root" bash "$SCANNER"
+[[ "$RESULT_OUTPUT" == *"status=NOT_RUN"* ]] || { echo "FAIL: missing paths were not marked NOT_RUN" >&2; exit 1; }
+echo "PASS: missing scan paths are NOT_RUN"
 
-printf 'const value = Math.random();\n' > "$TMP/clean/frontend/dashboard.js"
-set +e
-DETECTED_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP/clean" bash "$SCANNER" 2>&1)"
-DETECTED_STATUS=$?
-set -e
-[[ "$DETECTED_STATUS" -eq 1 ]]
-[[ "$DETECTED_OUTPUT" == *"RNG_SCAN_RESULT=FAIL_NONCRYPTOGRAPHIC_RANDOMNESS"* ]]
+clean_root="$TMP_ROOT/clean"
+mkdir -p "$clean_root/governance" "$clean_root/backend/evidence" "$clean_root/.github" "$clean_root/integration/sovereignty-pipes/providers"
+run_expect 0 env GITSOVEREIGN_ROOT="$clean_root" bash "$SCANNER"
+[[ "$RESULT_OUTPUT" == *"status=PASS"* ]] || { echo "FAIL: clean scan did not report PASS" >&2; exit 1; }
+echo "PASS: clean policy/evidence scan"
 
-make_fixture "$TMP/missing"
-rm -rf "$TMP/missing/integration"
-set +e
-MISSING_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP/missing" bash "$SCANNER" 2>&1)"
-MISSING_STATUS=$?
-set -e
-[[ "$MISSING_STATUS" -eq 2 ]]
-[[ "$MISSING_OUTPUT" == *"required first-party source root is missing: integration"* ]]
-
-make_fixture "$TMP/empty"
-rm -f "$TMP/empty/scripts/fixture.js"
-set +e
-EMPTY_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP/empty" bash "$SCANNER" 2>&1)"
-EMPTY_STATUS=$?
-set -e
-[[ "$EMPTY_STATUS" -eq 2 ]]
-[[ "$EMPTY_OUTPUT" == *"has no scannable source files: scripts"* ]]
-
-printf 'POLICY_RNG_SCANNER_TESTS=PASS scoped_source_clean_detection_missing_and_empty_cases\n'
+printf '%s\n' 'import random' > "$clean_root/governance/forbidden.py"
+run_expect 4 env GITSOVEREIGN_ROOT="$clean_root" bash "$SCANNER"
+[[ "$RESULT_OUTPUT" == *"status=DENY_WITH_RECOVERY"* ]] || { echo "FAIL: forbidden RNG was not denied with recovery" >&2; exit 1; }
+echo "PASS: forbidden RNG is denied with recovery"

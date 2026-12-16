@@ -29,9 +29,7 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
-          if git config --get-all http.extraheader >/dev/null 2>&1; then
-            git config --unset-all http.extraheader
-          fi
+          # Authorization is scoped to the fetch invocation via git -c; no persistent header is configured.
           git submodule update --init vendor/noble-hashes
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 
@@ -54,6 +52,12 @@ jobs:
           bash scripts/check_no_secrets.sh
           bash scripts/check_no_rng_in_policy.sh
 
+      - name: Test policy-RNG scanner outcomes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash tests/test_check_no_rng_in_policy.sh
+
       - name: Verify Python
         shell: bash
         run: |
@@ -70,9 +74,10 @@ jobs:
           node --check integration/sovereignty-pipes/providers/openai/adapter.js
           node --test tests/openai-provider-lane.test.js
 
-      - name: Verify BLAKE3-512 evidence ledger
+      - name: Verify BLAKE3-512 evidence ledger and governed Git adapter
         shell: bash
         run: |
           set -Eeuo pipefail
           node --check backend/evidence/ledger.js
-          node --test tests/evidence-ledger.test.js
+          node --check backend/git-operation-adapter.js
+          node --test tests/evidence-ledger.test.js tests/git-operation-adapter.test.js

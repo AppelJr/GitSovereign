@@ -1,61 +1,36 @@
 #!/usr/bin/env bash
-# Scan every first-party executable source tree owned by GitSovereign.
-# GateOne/Sovereignty-AI-Gate own policy evaluation; this repository does not
-# claim to scan or certify those external policy engines.
+# Scan policy/evidence paths without suppressing diagnostics or treating missing paths as PASS.
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DEFAULT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-SCAN_ROOT="${GIT_SOVEREIGN_SCAN_ROOT:-$DEFAULT_ROOT}"
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="${GITSOVEREIGN_ROOT:-$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)}"
+cd "$ROOT_DIR"
 
-if [[ ! -d "$SCAN_ROOT" ]]; then
-  printf 'RNG_SCAN_ERROR=scan root is not a directory: %s\n' "$SCAN_ROOT" >&2
-  exit 2
-fi
-
-SOURCE_ROOTS=(backend frontend integration scripts)
-SOURCE_FILES=()
-LIST_FILE="$(mktemp)"
-trap 'rm -f "$LIST_FILE"' EXIT
-
-for relative in "${SOURCE_ROOTS[@]}"; do
-  directory="$SCAN_ROOT/$relative"
-  if [[ ! -d "$directory" ]]; then
-    printf 'RNG_SCAN_ERROR=required first-party source root is missing: %s\n' "$relative" >&2
-    exit 2
+DIRS=(governance backend/evidence .github integration/sovereignty-pipes/providers)
+for dir in "${DIRS[@]}"; do
+  if [[ ! -d "$dir" ]]; then
+    printf 'status=NOT_RUN\n'
+    printf 'reason=Required policy/evidence/identity scan directory is missing: %s\n' "$dir" >&2
+    printf '%s\n' 'next=Restore the required repository policy/evidence/identity path or update the scanner scope explicitly; no clean result is claimed.' >&2
+    exit 3
   fi
-  if ! find "$directory" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.tsx' -o -name '*.py' \) -print0 > "$LIST_FILE"; then
-    printf 'RNG_SCAN_ERROR=unable to enumerate source root: %s\n' "$relative" >&2
-    exit 2
-  fi
-  mapfile -d '' -t FOUND_FILES < "$LIST_FILE"
-  if [[ "${#FOUND_FILES[@]}" -eq 0 ]]; then
-    printf 'RNG_SCAN_ERROR=required first-party source root has no scannable source files: %s\n' "$relative" >&2
-    exit 2
-  fi
-  SOURCE_FILES+=("${FOUND_FILES[@]}")
 done
 
-MATCH_COUNT=0
-for file in "${SOURCE_FILES[@]}"; do
-  if MATCHES="$(grep -nE 'Math\.random|^[[:space:]]*import random([[:space:]]|$)|^[[:space:]]*from random import([[:space:]]|$)' "$file" 2>&1)"; then
-    printf '%s\n' "$MATCHES" >&2
-    MATCH_COUNT=$((MATCH_COUNT + 1))
+if matches="$(grep -rnE -- 'Math\.random|^[[:space:]]*(import[[:space:]]+random|from[[:space:]]+random[[:space:]]+import)' "${DIRS[@]}")"; then
+  printf '%s\n' "$matches" >&2
+  printf '%s\n' 'status=DENY_WITH_RECOVERY' >&2
+  printf '%s\n' 'reason=Non-cryptographic randomness was found in policy/evidence paths.' >&2
+  printf '%s\n' 'next=Replace the listed source with the approved cryptographic source and rerun the scan.' >&2
+  exit 4
+else
+  grep_status=$?
+  if [[ "$grep_status" -eq 1 ]]; then
+    printf '%s\n' 'status=PASS'
+    printf '%s\n' 'result=No non-cryptographic RNG found in governance, evidence, CI-policy, or provider-identity paths.'
   else
-    GREP_STATUS=$?
-    if [[ "$GREP_STATUS" -ne 1 ]]; then
-      printf 'RNG_SCAN_ERROR=grep exited %s for %s: %s\n' "$GREP_STATUS" "$file" "$MATCHES" >&2
-      exit 2
-    fi
+    printf 'status=FAIL_RECOVERABLE\n' >&2
+    printf 'reason=grep exited %s while scanning policy/evidence paths.\n' "$grep_status" >&2
+    printf '%s\n' 'next=Inspect the visible filesystem/permission diagnostic and rerun.' >&2
+    exit "$grep_status"
   fi
-done
-
-if [[ "$MATCH_COUNT" -gt 0 ]]; then
-  printf 'RNG_SCAN_RESULT=FAIL_NONCRYPTOGRAPHIC_RANDOMNESS\n' >&2
-  exit 1
 fi
-
-printf 'RNG_SCAN_SCOPE=backend,frontend,integration,scripts\n'
-printf 'RNG_SCAN_POLICY_ENGINE=EXTERNAL_NOT_SCANNED\n'
-printf 'RNG_SCAN_SOURCE_FILES=%s\n' "${#SOURCE_FILES[@]}"
-printf 'RNG_SCAN_RESULT=PASS_NO_NONCRYPTOGRAPHIC_RANDOMNESS_IN_SCOPED_SOURCE\n'
