@@ -42,12 +42,13 @@ No role may grant itself authority. A coordinator, model, CI job, checklist, or 
 - The root repository has no root package manifest or Python dependency lockfile. Python CI currently installs Quart, FastAPI, PyNaCl, Pydantic and pytest-asyncio without version pins. This is a reproducibility and supply-chain gap, not a verified safe dependency state.
 - The component inventory records known dependencies and explicitly marks unpinned or unaudited entries.
 
-### 3.3 Secret and policy guards
+### 3.3 Secret and source-randomness guards
 
 - `scripts/check_no_secrets.sh` scans selected first-party source/configuration extensions for credential-like patterns. It excludes `vendor/` because the noble-hashes submodule is separately commit-pinned and its upstream test vectors contain intentional password literals. It is heuristic detection, not secret-management enforcement or proof that no secret exists.
-- `scripts/check_no_rng_in_policy.sh` checks the currently declared policy/evidence paths for selected non-cryptographic random APIs. Its scope is limited to those paths and patterns.
-- Both guards must exit nonzero on detected violations or scanner execution errors. A clean result is valid only when the scanner actually executed.
-- CI must run the guard regression test before relying on the secret scanner result.
+- The legacy-named `scripts/check_no_rng_in_policy.sh` scans executable source files under GitSovereign-owned `backend/`, `frontend/`, `integration/`, and `scripts/` trees for selected non-cryptographic randomness patterns. The name is retained for compatibility; its scope is first-party source, not a policy-engine scan.
+- GateOne and Sovereignty-AI-Gate own policy evaluation. Those external policy engines are explicitly outside this scanner's scope and are not certified by its PASS result.
+- Both guards must exit nonzero on detected violations or scanner execution errors. Missing or empty first-party source roots are execution errors, never clean scans.
+- CI must run the guard regression test before relying on the scanner result. The actual repository scan must also execute on the checked-out commit.
 
 ### 3.4 Evidence integrity
 
@@ -67,7 +68,7 @@ No role may grant itself authority. A coordinator, model, CI job, checklist, or 
 1. Every change is tied to a full 40-character commit SHA.
 2. CI checks run against that exact commit and fail closed.
 3. Dependency source and lock data are verified before build.
-4. Secret and policy guards execute with regression tests.
+4. Secret and first-party source-randomness guards execute with regression tests.
 5. The SSDF watchdog evaluates all 42 tasks without promoting non-PASS states.
 6. A PASS task requires existing evidence paths, a verifier identity and a valid timestamp.
 7. The resulting CI run, commit SHA, workflow logs and evidence digests are retained for review.
