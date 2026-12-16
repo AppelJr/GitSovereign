@@ -74,9 +74,10 @@ jobs:
           node --check integration/sovereignty-pipes/providers/openai/adapter.js
           node --test tests/openai-provider-lane.test.js
 
-      - name: Verify BLAKE3-512 evidence ledger
+      - name: Verify BLAKE3-512 evidence ledger and governed Git adapter
         shell: bash
         run: |
           set -Eeuo pipefail
           node --check backend/evidence/ledger.js
-          node --test tests/evidence-ledger.test.js
+          node --check backend/git-operation-adapter.js
+          node --test tests/evidence-ledger.test.js tests/git-operation-adapter.test.js

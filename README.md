@@ -71,13 +71,18 @@ Git-Sovereign/
 
 ## Implementation Status
 
-**PARTIALLY IMPLEMENTED — Git operations remain BLOCKED.**
+**READ-ONLY ADAPTER IMPLEMENTED — PRODUCTION BINDING NOT YET VERIFIED.**
 
-The append-only evidence ledger is executable and now uses BLAKE3-512 with a pinned noble-hashes source commit and known-vector tests. It verifies canonical serialization, sequence, previous-hash linkage, tamper detection, lock handling, and private file permissions.
+The append-only evidence ledger is executable and uses BLAKE3-512 with a pinned noble-hashes source commit and known-vector tests. It verifies canonical serialization, sequence, previous-hash linkage, tamper detection, lock handling, and private file permissions.
 
-The Git operation adapter API is still absent. No repository operation is claimed live, and the BLAKE3 ledger is not a signature, Merkle proof, remote anchor, or authorization authority. The adapter remains BLOCKED until a real GateOne receipt verifier, operation-specific capabilities, path allowlists, and end-to-end tests exist.
+`backend/git-operation-adapter.js` now implements a narrow read-only Git surface (`status`, `log`, `branch_list`) using `execFile` with fixed argument construction and no shell. Every call requires:
+- a task-bound GateOne receipt verifier that returns claims bound to task ID, task digest, repository ID, operation capability, and expiry;
+- independently verified key metadata with `key_class: "machine"`;
+- a durable signed SCAR recorder that returns a BLAKE3-512 event hash and signature and verifies its chain.
 
-A contract that pretends to be implemented is worse than one that admits the source is missing. BLOCKED forces the restore before anyone routes through it.
+The adapter records request and result evidence around each operation. Write, push, merge, delete, force-update, and deployment operations are not exposed.
+
+The GitSovereign BLAKE3 evidence ledger is an integrity hash chain only; it is not a signature, Merkle proof, remote anchor, or authorization authority. The new adapter has unit coverage, but production remains **BLOCKED** until the real GateOne verifier, machine-key metadata provider, signed SCAR recorder, and repository allowlist are bound by the runtime and verified end to end. Tests using injected test doubles do not establish production binding.
 
 ## Branches
 
