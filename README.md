@@ -71,42 +71,18 @@ Git-Sovereign/
 
 ## Implementation Status
 
-<badge color="success">VERIFIED COMPONENT</badge> **BLAKE3-512 evidence ledger**
+**READ-ONLY ADAPTER IMPLEMENTED — PRODUCTION BINDING NOT YET VERIFIED.**
 
-- Source: `backend/evidence/ledger.js`.
-- Current main commit reviewed: `3b9dfe66bf21e8c3d8ecf009c6fc7042ec66ba90`.
-- CI run #54: success.
-- Evidence-ledger tests: **12 passed, 0 failed**.
-- OpenAI provider request/response contract tests: **8 passed, 0 failed**.
-- The ledger verifies canonical JSON, official BLAKE3 empty-input vector, sequence, previous-hash linkage, tamper detection, lock handling, symlink rejection, incomplete-record rejection, and private file permissions.
-- The ledger is an integrity hash chain only. It is not a digital signature, Merkle proof, remote anchor, GateOne authorization, or independent SCAR verifier.
+The append-only evidence ledger is executable and uses BLAKE3-512 with a pinned noble-hashes source commit and known-vector tests. It verifies canonical serialization, sequence, previous-hash linkage, tamper detection, lock handling, and private file permissions.
 
-<badge color="warning">NOT IMPLEMENTED</badge> **Git repository inspection adapter**
+`backend/git-operation-adapter.js` now implements a narrow read-only Git surface (`status`, `log`, `branch_list`) using `execFile` with fixed argument construction and no shell. Every call requires:
+- a task-bound GateOne receipt verifier that returns claims bound to task ID, task digest, repository ID, operation capability, and expiry;
+- independently verified key metadata with `key_class: "machine"`;
+- a durable signed SCAR recorder that returns a BLAKE3-512 event hash and signature and verifies its chain.
 
-- No Git operation API is present in the current runtime.
-- Read-only inspection is the intended default capability, but no live `status`, `log`, `diff`, or `show` endpoint is exposed.
-- The GateOne task-bound receipt verifier is not integrated into this repository.
-- No repository operation is claimed live. The target contract remains non-executable until receipt verification, repository identity binding, operation allowlists, and end-to-end tests are implemented.
+The adapter records request and result evidence around each operation. Write, push, merge, delete, force-update, and deployment operations are not exposed.
 
-**Provider lane status**
-
-- OpenAI request/response adapter: implemented for offline request construction and response normalization; 8 contract tests passed.
-- OpenAI live transport: explicitly disabled; `executeLive()` denies with `LIVE_TRANSPORT_NOT_ENABLED`.
-- Anthropic, xAI, GitHub, DuckAI lanes: adapter binding required; no live provider call is claimed.
-- Unassigned company lanes: fail closed.
-
-**Write and deployment boundary**
-
-Push, merge, file writes, branch deletion, force updates, protected-branch changes, and deployment are not exposed by this repository. These operations require separate owner-authorized capabilities and are outside the current read-only inspection target.
-
-**Other workflow evidence**
-
-- Quart App CI #51: success.
-- Python CI #52: success.
-- Repository Watchdog #33: success.
-- `ci-sovereign.yml` is manual-dispatch only; no run is claimed here.
-
-The current status and evidence boundaries are maintained in [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
+The GitSovereign BLAKE3 evidence ledger is an integrity hash chain only; it is not a signature, Merkle proof, remote anchor, or authorization authority. The new adapter has unit coverage, but production remains **BLOCKED** until the real GateOne verifier, machine-key metadata provider, signed SCAR recorder, and repository allowlist are bound by the runtime and verified end to end. Tests using injected test doubles do not establish production binding.
 
 ## Branches
 
