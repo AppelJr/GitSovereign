@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, "fix/**"]
+    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, "fix/**", "scar/**"]
   pull_request:
     branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420]
   workflow_dispatch:
@@ -38,6 +38,39 @@ jobs:
         run: |
           set -Eeuo pipefail
           bash scripts/build_noble_hashes.sh
+
+      - name: Verify incident SCAR ledger hash chain
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const { canonicalHash } = require('./backend/evidence/ledger.js');
+          const file = 'backend/evidence/evidence.log.blake3-512.jsonl';
+          const lines = fs.readFileSync(file, 'utf8').trimEnd().split('\\n');
+          let previous = null;
+          let valid = true;
+          for (let index = 0; index < lines.length; index += 1) {
+            const event = JSON.parse(lines[index]);
+            const { event_hash: supplied, ...body } = event;
+            const calculated = canonicalHash(body);
+            const sequenceOk = event.sequence === index + 1;
+            const previousOk = event.previous_hash === previous;
+            const hashOk = supplied === calculated;
+            console.log(JSON.stringify({
+              sequence: event.sequence,
+              supplied_hash: supplied,
+              calculated_hash: calculated,
+              sequence_ok: sequenceOk,
+              previous_hash_ok: previousOk,
+              event_hash_ok: hashOk
+            }));
+            if (!sequenceOk || !previousOk || !hashOk) valid = false;
+            previous = supplied;
+          }
+          if (!valid) process.exit(1);
+          console.log('SCAR_LEDGER_VERIFY=PASS');
+          NODE
 
       - name: Test secret scanner fail-closed behavior
         shell: bash
