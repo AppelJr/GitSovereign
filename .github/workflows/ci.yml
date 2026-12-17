@@ -47,7 +47,7 @@ jobs:
           const fs = require('node:fs');
           const { canonicalHash } = require('./backend/evidence/ledger.js');
           const file = 'backend/evidence/evidence.log.blake3-512.jsonl';
-          const lines = fs.readFileSync(file, 'utf8').trimEnd().split('\\n');
+          const lines = fs.readFileSync(file, 'utf8').trimEnd().split('\n');
           let previous = null;
           let valid = true;
           for (let index = 0; index < lines.length; index += 1) {
