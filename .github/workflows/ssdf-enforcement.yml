@@ -2,9 +2,9 @@ name: SSDF Enforcement
 
 on:
   pull_request:
-    branches: ["main/**"]
+    branches: [main, "main/**"]
   push:
-    branches: ["main/**"]
+    branches: [main, "main/**"]
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
           [[ "${GITHUB_SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "INVALID_FULL_SHA" >&2; exit 1; }
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
@@ -142,21 +142,18 @@ jobs:
           PY
 
       - name: Run SSDF watchdog unit tests
-        if: always()
         shell: bash
         run: |
           set -Eeuo pipefail
           python3 -m unittest discover -s tests -p "test_*.py"
 
       - name: Run SSDF watchdog
-        if: always()
         shell: bash
         run: |
           set -Eeuo pipefail
           python3 scripts/ssdf_watchdog.py
 
       - name: Run evidence ledger checks
-        if: always()
         shell: bash
         run: |
           set -Eeuo pipefail

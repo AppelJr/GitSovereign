@@ -25,17 +25,17 @@ jobs:
         run: |
           set -Eeuo pipefail
           FULL_SHA="${{ github.sha }}"
-          printf 'WATCHDOG_STATUS=STARTED\n'
-          printf 'WATCHDOG_EVENT=%s\n' "${{ github.event_name }}"
-          printf 'WATCHDOG_RUN_ID=%s\n' "${{ github.run_id }}"
-          printf 'FULL_SHA=%s\n' "${FULL_SHA}"
-          printf 'HEAD_SHA_LEN=%s\n' "${#FULL_SHA}"
+          printf 'WATCHDOG_STATUS=STARTED\\n'
+          printf 'WATCHDOG_EVENT=%s\\n' "${{ github.event_name }}"
+          printf 'WATCHDOG_RUN_ID=%s\\n' "${{ github.run_id }}"
+          printf 'FULL_SHA=%s\\n' "${FULL_SHA}"
+          printf 'HEAD_SHA_LEN=%s\\n' "${#FULL_SHA}"
           if [[ ! "${FULL_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
-            printf 'WATCHDOG_ERROR=INVALID_COMMIT_SHA\n' >&2
+            printf 'WATCHDOG_ERROR=INVALID_COMMIT_SHA\\n' >&2
             exit 1
           fi
-          printf '\n'
-          printf '\n'
+          printf '\\n'
+          printf '\\n'
 
       - name: Checkout without external action
         env:
@@ -45,7 +45,7 @@ jobs:
           set -Eeuo pipefail
           git init .
           git remote add origin "https://github.com/${{ github.repository }}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
           if git config --get-all http.extraheader >/dev/null 2>&1; then
@@ -60,7 +60,6 @@ jobs:
             ci.yml
             ci-sovereign.yml
             python-ci.yml
-            
             repository-watchdog.yml
             ssdf-enforcement.yml
           )
@@ -69,15 +68,15 @@ jobs:
             test -f "${workflow_path}"
             digest="$(sha256sum "${workflow_path}" | awk '{print $1}')"
             [[ "${digest}" =~ ^[0-9a-f]{64}$ ]]
-            printf 'WORKFLOW_PRESENT=%s\n' "${required}"
-            printf 'WORKFLOW_SHA256=%s:%s\n' "${required}" "${digest}"
+            printf 'WORKFLOW_PRESENT=%s\\n' "${required}"
+            printf 'WORKFLOW_SHA256=%s:%s\\n' "${required}" "${digest}"
           done
 
       - name: Verify local runner contracts
         shell: bash
         run: |
           set -Eeuo pipefail
-          for workflow in ci.yml ci-sovereign.yml python-ci.yml  repository-watchdog.yml ssdf-enforcement.yml; do
+          for workflow in ci.yml ci-sovereign.yml python-ci.yml repository-watchdog.yml ssdf-enforcement.yml; do
             if grep -Eq 'runs-on:' ".github/workflows/${workflow}"; then
               echo "runs-on contract present in ${workflow}"
             else
@@ -91,8 +90,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          printf 'WATCHDOG_STATUS=WORKFLOW_CONTRACTS_PASS\n'
-          printf 'FULL_SHA=%s\n' "${{ github.sha }}"
-          printf '\n'
-          printf '\n'
-          printf 'WATCHDOG_RESULT=REQUIRED_WORKFLOW_INVENTORY_AND_RUNNER_DECLARATIONS_VERIFIED\n'
+          printf 'WATCHDOG_STATUS=WORKFLOW_CONTRACTS_PASS\\n'
+          printf 'FULL_SHA=%s\\n' "${{ github.sha }}"
+          printf '\\n'
+          printf '\\n'
+          printf 'WATCHDOG_RESULT=REQUIRED_WORKFLOW_INVENTORY_AND_RUNNER_DECLARATIONS_VERIFIED\\n'
