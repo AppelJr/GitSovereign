@@ -16,26 +16,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Fetch exact repository revision
+      - name: Fetch exact revision into named build branch
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          set -Eeuo pipefail
+          set -Ee -u
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
-          git checkout --detach FETCH_HEAD
+          git checkout -B "ci-${GITHUB_RUN_ID:-local}" FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          if git config --get-all http.extraheader >/dev/null 2>&1; then
+            git config --unset-all http.extraheader
+          fi
           git submodule update --init --depth 1 vendor/noble-hashes
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
-
       - name: Build pinned BLAKE3 dependency
         shell: bash
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           bash scripts/build_noble_hashes.sh
           test -f vendor/noble-hashes/blake3.js
           node --check vendor/noble-hashes/blake3.js
@@ -43,14 +47,16 @@ jobs:
       - name: Run Python governance tests
         shell: bash
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           python3 --version
           python3 -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Run Node provider and evidence-ledger tests
         shell: bash
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           node --version
           node --check backend/evidence/ledger.js
           node --check integration/sovereignty-pipes/providers/openai/adapter.js
@@ -59,7 +65,8 @@ jobs:
       - name: Verify secret and policy-RNG guards
         shell: bash
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           bash tests/test_check_no_secrets.sh
           bash scripts/check_no_secrets.sh
           bash scripts/check_no_rng_in_policy.sh
@@ -67,5 +74,22 @@ jobs:
       - name: Verify SSDF control-gate structure
         shell: bash
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           python3 scripts/ssdf_control_gate.py
+
+      - name: Always emit build log tail and job result
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
+          printf 'GITSOEVEREIGN_COMMIT=%s\n' "${GITHUB_SHA:-unknown}"
+          printf 'GITSOEVEREIGN_JOB_STATUS=%s\n' "${{ job.status }}"
+          if [[ -f "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log" ]]; then
+            printf 'GITSOEVEREIGN_LOG_TAIL_BEGIN\n'
+            tail -n 120 "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log"
+            printf 'GITSOEVEREIGN_LOG_TAIL_END\n'
+          else
+            printf 'GITSOEVEREIGN_LOG_FILE=NOT_CREATED\n'
+          fi
