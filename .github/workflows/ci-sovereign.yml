@@ -12,27 +12,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Checkout exact revision (full SHA)
+      - name: Fetch exact revision into named build branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          set -Eeuo pipefail
-          test -n "${GITHUB_SHA:-}"
-          git fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
-          git checkout --detach "${GITHUB_SHA}"
+          set -Ee -u
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          git checkout -B "ci-${GITHUB_RUN_ID:-local}" FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
-          git submodule update --init --recursive
+          if git config --get-all http.extraheader >/dev/null 2>&1; then
+            git config --unset-all http.extraheader
+          fi
+          git submodule update --init --depth 1 vendor/noble-hashes
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
-
       - name: Build pinned noble-hashes BLAKE3 module
         shell: bash
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           bash scripts/build_noble_hashes.sh
 
       - name: Diagnose runner and labels
         shell: bash
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           test "${GITHUB_ACTIONS:-}" = "true"
           test -n "${GITHUB_SHA:-}"
           echo "COMMIT=${GITHUB_SHA}"
@@ -44,7 +54,8 @@ jobs:
       - name: Presence gate for sovereign contracts
         shell: bash
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           test -f docs/PARALLEL12_ADAPTER_CONTRACT.md
           test -f README.md
           echo "SOVEREIGN_CONTRACTS=PRESENT"
@@ -52,7 +63,24 @@ jobs:
       - name: Verify BLAKE3-512 evidence ledger on sovereign runner
         shell: bash
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           node --version
           node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 20 || (major === 20 && minor < 19)) process.exit(1)'
           node --test tests/evidence-ledger.test.js
+
+      - name: Always emit build log tail and job result
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
+          printf 'GITSOEVEREIGN_COMMIT=%s\n' "${GITHUB_SHA:-unknown}"
+          printf 'GITSOEVEREIGN_JOB_STATUS=%s\n' "${{ job.status }}"
+          if [[ -f "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log" ]]; then
+            printf 'GITSOEVEREIGN_LOG_TAIL_BEGIN\n'
+            tail -n 120 "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log"
+            printf 'GITSOEVEREIGN_LOG_TAIL_END\n'
+          else
+            printf 'GITSOEVEREIGN_LOG_FILE=NOT_CREATED\n'
+          fi
