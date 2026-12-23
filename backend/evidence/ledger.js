@@ -189,7 +189,13 @@ class EvidenceLedger {
 
     try {
       const verified = this.verifyDetailed();
-      if (!verified.valid) throw new Error(`Evidence ledger integrity failure: ${verified.error}`);
+      if (!verified.valid) {
+        if (verified.error.includes('incomplete trailing record')) {
+          const quarantine = this.quarantineIncompleteTail();
+          throw new Error(`Evidence ledger incomplete tail preserved at ${quarantine.reference || 'unavailable'}; refusing append`);
+        }
+        throw new Error(`Evidence ledger integrity failure: ${verified.error}`);
+      }
       const previousHash = verified.count === 0 ? GENESIS_HASH : verified.head_hash;
       const candidate = {
         sequence: verified.count + 1,

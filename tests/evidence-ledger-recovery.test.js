@@ -10,3 +10,13 @@ test('quarantines and preserves incomplete tail without modifying original ledge
  assert.deepEqual(fs.readFileSync(file),before);assert.equal(fs.readFileSync(result.reference).toString(),'{"partial"');
  assert.equal(ledger.verifyDetailed().valid,false);
 });
+
+test('append automatically preserves incomplete tail then refuses to continue',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'scar-tail-append-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const file=path.join(dir,'events.jsonl');const ledger=new EvidenceLedger(file);
+ ledger.append({event:'one'});fs.appendFileSync(file,'{"unfinished"');
+ assert.throws(()=>ledger.append({event:'two'}),/incomplete tail preserved/);
+ const qdir=path.join(dir,'quarantine');
+ assert.equal(fs.readdirSync(qdir).length,1);
+ assert.equal(fs.readFileSync(file,'utf8').endsWith('{"unfinished"'),true);
+});
