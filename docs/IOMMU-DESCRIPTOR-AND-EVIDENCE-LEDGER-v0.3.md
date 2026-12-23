@@ -5,7 +5,7 @@ Status: IMPLEMENTATION IN PROGRESS. SOFTWARE GATE ONLY. HARDWARE IOMMU ACCEPTANC
 This revision supersedes v0.1/v0.2 where they conflict. A software adapter is not an IOMMU, hardware isolation proof, PQC signer, or tamper-resistant storage device.
 
 ## Descriptor contract
-The logical descriptor contains version, size (112 bytes for the current field layout), opaque descriptor/transaction IDs, source/destination IOVAs, transfer length, source/destination domains, operation, permissions, crypto mode, tag length, metadata/completion IOVAs, policy epoch, nonce reference, flags and reserved field. No key or key-derivation material may appear in it.
+The C11 ABI is compiled from hardware/include/sovereign_dma_descriptor.h and statically asserts a 112-byte size and critical field offsets. The logical descriptor contains version, size (112 bytes for the current field layout), opaque descriptor/transaction IDs, source/destination IOVAs, transfer length, source/destination domains, operation, permissions, crypto mode, tag length, metadata/completion IOVAs, policy epoch, nonce reference, flags and reserved field. No key or key-derivation material may appear in it.
 
 Integers are exact unsigned values. Unsupported version/size, unknown/missing fields, out-of-range values, nonzero reserved bits, zero/oversized transfer, IOVA overflow, unauthorized domains, excess permissions, invalid mappings, failed crypto/tag authorization, stale epoch and replay are rejected before execution. The hardware adapter remains the actual enforcement boundary.
 

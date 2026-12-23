@@ -39,6 +39,14 @@ jobs:
           set -Ee -u
           bash scripts/build_noble_hashes.sh
 
+      - name: Compile and verify the Sovereign DMA descriptor ABI
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          cc --version
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -I hardware/include -fsyntax-only hardware/tests/descriptor_layout.c
+          echo "DMA_DESCRIPTOR_ABI_COMPILE=PASS"
+
       - name: Verify incident SCAR ledger hash chain
         shell: bash --noprofile --norc -e {0}
         run: |
