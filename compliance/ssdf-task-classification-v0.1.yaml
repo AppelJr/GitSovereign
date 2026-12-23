@@ -193,8 +193,8 @@ tasks:
 summary:
   PASS: 0
   FAIL: 0
-  BLOCKED: 8
+  BLOCKED: 7
   NOT_RUN: 16
   STALE: 0
-  UNPROVEN: 18
+  UNPROVEN: 19
   total: 42
