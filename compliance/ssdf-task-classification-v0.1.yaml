@@ -88,8 +88,8 @@ tasks:
 
   # PW — Produce Well-Secured Software
   - task: PW.1.1
-    classification: BLOCKED
-    rationale: "No threat model, attack-surface map, or risk-modeling artifact exists."
+    classification: UNPROVEN
+    rationale: "Threat model and attack-surface analysis now exist in-repository; independent qualified review and owner acceptance remain unverified."
     evidence: []
   - task: PW.1.2
     classification: UNPROVEN
