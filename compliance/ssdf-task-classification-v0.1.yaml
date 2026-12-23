@@ -45,7 +45,7 @@ tasks:
     evidence: [".github/ssdf-policy.json"]
   - task: PO.3.2
     classification: UNPROVEN
-    rationale: "Guard scripts (check_no_secrets.sh, check_no_rng_in_policy.sh) exist but are not wired into CI workflows."
+    rationale: "Guard scripts exist and are wired into CI workflows, including fail-closed regression and enforcement steps. Task remains UNPROVEN until exact-commit execution evidence is recorded and independently verified."
     evidence: ["scripts/check_no_secrets.sh", "scripts/check_no_rng_in_policy.sh"]
   - task: PO.3.3
     classification: UNPROVEN
