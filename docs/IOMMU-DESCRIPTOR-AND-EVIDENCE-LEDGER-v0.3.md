@@ -5,9 +5,9 @@ Status: IMPLEMENTATION IN PROGRESS. SOFTWARE GATE ONLY. HARDWARE IOMMU ACCEPTANC
 This revision supersedes v0.1/v0.2 where they conflict. A software adapter is not an IOMMU, hardware isolation proof, PQC signer, or tamper-resistant storage device.
 
 ## Descriptor contract
-The logical descriptor contains version, size, opaque descriptor/transaction IDs, source/destination IOVAs, transfer length, source/destination domains, operation, permissions, crypto mode, tag length, metadata/completion IOVAs, policy epoch, nonce reference, flags and reserved field. No key or key-derivation material may appear in it.
+The logical descriptor contains version, size (112 bytes for the current field layout), opaque descriptor/transaction IDs, source/destination IOVAs, transfer length, source/destination domains, operation, permissions, crypto mode, tag length, metadata/completion IOVAs, policy epoch, nonce reference, flags and reserved field. No key or key-derivation material may appear in it.
 
-Integers are exact unsigned values. Unsupported version/size, unknown/missing fields, out-of-range values, nonzero reserved bits, zero/oversized transfer, IOVA overflow, unauthorized domains, excess permissions, invalid mappings, stale epoch and replay are rejected before execution. The hardware adapter remains the actual enforcement boundary.
+Integers are exact unsigned values. Unsupported version/size, unknown/missing fields, out-of-range values, nonzero reserved bits, zero/oversized transfer, IOVA overflow, unauthorized domains, excess permissions, invalid mappings, failed crypto/tag authorization, stale epoch and replay are rejected before execution. The hardware adapter remains the actual enforcement boundary.
 
 ## Rejection and quarantine
 Capture submitted descriptor bytes into protected quarantine before invalidating/scrubbing the execution slot. Then append the rejection receipt. Never zero the only evidence copy before digesting/preserving it. If capture, slot invalidation/scrub, or evidence append fails, the DMA domain must remain halted and fault latch asserted. Quarantine capacity/overflow and replay persistence across reset require hardware-backed implementation; the reference gate's in-memory replay set is not production replay protection.

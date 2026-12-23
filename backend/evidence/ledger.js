@@ -96,6 +96,7 @@ class EvidenceLedger {
       if (!raw.endsWith('\n')) throw new Error('Evidence ledger has an incomplete trailing record');
       return raw.slice(0, -1).split('\n').map((line, index) => {
         try {
+          if (Buffer.byteLength(line, 'utf8') > MAX_EVENT_BYTES) throw new Error('record exceeds maximum size');
           const event = parseStrictJSON(line);
           if (!event || typeof event !== 'object' || Array.isArray(event)) throw new Error('record must be an object');
           return event;

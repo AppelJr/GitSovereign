@@ -40,6 +40,7 @@ class DmaDescriptorGate {
     if (len===0n || len>this.max || s+len>MAX64 || t+len>MAX64) throw Object.assign(new Error('IOVA_RANGE_OR_LENGTH_INVALID'),{code:'IOVA_RANGE_OR_LENGTH_INVALID'});
     if (BigInt(d.policy_epoch)!==this.epoch) throw Object.assign(new Error('POLICY_EPOCH_STALE'),{code:'POLICY_EPOCH_STALE'});
     if (this.hardware.validateMappings({descriptor:d,source:src,destination:dst})!==true) throw Object.assign(new Error('IOVA_MAPPING_INVALID'),{code:'IOVA_MAPPING_INVALID'});
+    if (this.hardware.validateCrypto({descriptor:d})!==true) throw Object.assign(new Error('CRYPTO_AUTHORIZATION_OR_TAG_INVALID'),{code:'CRYPTO_AUTHORIZATION_OR_TAG_INVALID'});
     return d;
   }
   async submit(raw, rawBytes) {
@@ -50,13 +51,14 @@ class DmaDescriptorGate {
       await this.scar.append({event:'DMA_DESCRIPTOR_DECISION',decision:'ALLOW',phase:'PRE_EXECUTION',descriptor_id:d.descriptor_id,transaction_id:d.transaction_id,source_domain:d.source_domain,destination_domain:d.destination_domain,operation:d.operation,policy_epoch:d.policy_epoch,descriptor_digest:canonicalHash(d),reason_code:'AUTHORIZED'});
       const result=await this.hardware.execute(d);
       if (!result || result.completed!==true) throw Object.assign(new Error('DMA_COMPLETION_INVALID'),{code:'DMA_COMPLETION_INVALID'});
+      await this.scar.append({event:'DMA_DESCRIPTOR_COMPLETED',decision:'COMPLETE',descriptor_id:d.descriptor_id,transaction_id:d.transaction_id,descriptor_digest:canonicalHash(d),policy_epoch:d.policy_epoch,completion_status:'VERIFIED'});
       return {decision:'ALLOW',descriptor_digest:canonicalHash(d),result};
     } catch (error) {
       const reason=error.code||'DESCRIPTOR_INVALID'; let ref=null, captured=false, scrubbed=false;
       try { ref=await this.quarantine.preserve({rawBytes:Buffer.isBuffer(rawBytes)?Buffer.from(rawBytes):Buffer.from(canonicalJSON(raw)),descriptorId:d?d.descriptor_id:String(raw&&raw.descriptor_id||'unknown'),reason,policyEpoch:d?d.policy_epoch:String(raw&&raw.policy_epoch||'unknown')}); captured=true; } catch (_) {}
       try { await this.hardware.invalidateAndScrub(); scrubbed=true; } catch (_) {}
       try {
-        await this.scar.append({event:'DMA_DESCRIPTOR_REJECTED',descriptor_id:d?d.descriptor_id:String(raw&&raw.descriptor_id||'unknown'),transaction_id:d?d.transaction_id:String(raw&&raw.transaction_id||'unknown'),descriptor_digest:d?canonicalHash(d):canonicalHash({raw_bytes_hex:Buffer.from(rawBytes||'').toString('hex')}),capture_status:captured?'PRESERVED':'FAILED',execution_slot_status:scrubbed?'INVALIDATED':'INVALIDATION_FAILED',slot_scrub_status:scrubbed?'COMPLETE':'FAILED',rejection_reason:reason,policy_epoch:d?d.policy_epoch:String(raw&&raw.policy_epoch||'unknown'),quarantine_reference:ref,evidence_status:captured&&scrubbed?'PENDING_SIGNATURE':'FAILED'});
+        await this.scar.append({event:'DMA_DESCRIPTOR_REJECTED',descriptor_id:d?d.descriptor_id:String(raw&&raw.descriptor_id||'unknown'),transaction_id:d?d.transaction_id:String(raw&&raw.transaction_id||'unknown'),descriptor_digest:d?canonicalHash({descriptor:d,descriptor_id:d.descriptor_id,transaction_id:d.transaction_id,rejection_reason:reason,policy_epoch:d.policy_epoch}):canonicalHash({raw_bytes_hex:Buffer.from(rawBytes||'').toString('hex'),rejection_reason:reason}),capture_status:captured?'PRESERVED':'FAILED',execution_slot_status:scrubbed?'INVALIDATED':'INVALIDATION_FAILED',slot_scrub_status:scrubbed?'COMPLETE':'FAILED',rejection_reason:reason,policy_epoch:d?d.policy_epoch:String(raw&&raw.policy_epoch||'unknown'),quarantine_reference:ref,evidence_status:captured&&scrubbed?'PENDING_SIGNATURE':'FAILED'});
       } catch (_) { throw Object.assign(new Error('EVIDENCE_FAILURE_DMA_DOMAIN_MUST_REMAIN_HALTED'),{code:'EVIDENCE_FAILURE_DMA_DOMAIN_MUST_REMAIN_HALTED',cause:error}); }
       if (!captured || !scrubbed) throw Object.assign(new Error('REJECTION_CONTAINMENT_INCOMPLETE_DMA_DOMAIN_MUST_REMAIN_HALTED'),{code:'REJECTION_CONTAINMENT_INCOMPLETE_DMA_DOMAIN_MUST_REMAIN_HALTED',cause:error});
       throw error;
