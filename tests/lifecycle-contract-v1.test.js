@@ -25,13 +25,13 @@ function shapeValid(value) {
 
 function canExecute(value) {
   const a = value.authorization;
-  return value.lifecycle_state === "RUNTIME_ALLOWED"
+  return Boolean(value.lifecycle_state === "RUNTIME_ALLOWED"
     && a.decision === "ALLOW"
     && a.authorization_id
     && a.granted_to_identity_id === value.identity.identity_id
     && a.capability_id
     && a.scopes.length > 0
-    && a.expires_at_utc;
+    && a.expires_at_utc);
 }
 
 test("structural fixture conforms to required lifecycle envelope", () => {
