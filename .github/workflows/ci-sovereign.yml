@@ -15,7 +15,7 @@ jobs:
       - name: Fetch exact revision into named build branch
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
@@ -32,14 +32,14 @@ jobs:
           git submodule update --init --depth 1 vendor/noble-hashes
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
       - name: Build pinned noble-hashes BLAKE3 module
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           bash scripts/build_noble_hashes.sh
 
       - name: Diagnose runner and labels
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -52,7 +52,7 @@ jobs:
         run: python3 --version
 
       - name: Presence gate for sovereign contracts
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -61,7 +61,7 @@ jobs:
           echo "SOVEREIGN_CONTRACTS=PRESENT"
 
       - name: Verify BLAKE3-512 evidence ledger on sovereign runner
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -71,7 +71,7 @@ jobs:
 
       - name: Always emit build log tail and job result
         if: always()
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -u
           printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
