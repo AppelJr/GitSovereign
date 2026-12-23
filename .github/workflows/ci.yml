@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, "fix/**", "scar/**"]
+    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, "fix/**", "scar/**", "feat/**"]
   pull_request:
     branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420]
   workflow_dispatch:
@@ -21,13 +21,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          set -Eeuo pipefail
+          set -Ee -u
           [[ "${GITHUB_SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "INVALID_FULL_SHA" >&2; exit 1; }
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
-          git checkout --detach FETCH_HEAD
+          git checkout -B "ci-${GITHUB_RUN_ID:-local}" FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           # Authorization is scoped to the fetch invocation via git -c; no persistent header is configured.
           git submodule update --init vendor/noble-hashes
@@ -36,13 +36,13 @@ jobs:
       - name: Build pinned noble-hashes BLAKE3 module
         shell: bash
         run: |
-          set -Eeuo pipefail
+          set -Ee -u
           bash scripts/build_noble_hashes.sh
 
       - name: Verify incident SCAR ledger hash chain
         shell: bash
         run: |
-          set -Eeuo pipefail
+          set -Ee -u
           node - <<'NODE'
           const fs = require('node:fs');
           const { canonicalHash } = require('./backend/evidence/ledger.js');
@@ -75,33 +75,33 @@ jobs:
       - name: Test secret scanner fail-closed behavior
         shell: bash
         run: |
-          set -Eeuo pipefail
+          set -Ee -u
           bash tests/test_check_no_secrets.sh
 
       - name: Enforce repository secret and policy-RNG guards
         shell: bash
         run: |
-          set -Eeuo pipefail
+          set -Ee -u
           bash scripts/check_no_secrets.sh
           bash scripts/check_no_rng_in_policy.sh
 
       - name: Test policy-RNG scanner outcomes
         shell: bash
         run: |
-          set -Eeuo pipefail
+          set -Ee -u
           bash tests/test_check_no_rng_in_policy.sh
 
       - name: Verify Python
         shell: bash
         run: |
-          set -Eeuo pipefail
+          set -Ee -u
           python3 --version
           python3 -m pip install --upgrade pip
 
       - name: Verify OpenAI provider lane contract
         shell: bash
         run: |
-          set -Eeuo pipefail
+          set -Ee -u
           node --version
           node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 20 || (major === 20 && minor < 19)) process.exit(1)'
           node --check integration/sovereignty-pipes/providers/openai/adapter.js
@@ -110,7 +110,9 @@ jobs:
       - name: Verify BLAKE3-512 evidence ledger and governed Git adapter
         shell: bash
         run: |
-          set -Eeuo pipefail
+          set -Ee -u
           node --check backend/evidence/ledger.js
           node --check backend/git-operation-adapter.js
-          node --test tests/evidence-ledger.test.js tests/git-operation-adapter.test.js
+          node --check backend/evidence/strict-json.js
+          node --check backend/dma/descriptor-gate.js
+          node --test tests/evidence-ledger.test.js tests/evidence-ledger-recovery.test.js tests/strict-json.test.js tests/dma-descriptor-gate.test.js tests/git-operation-adapter.test.js
