@@ -1,41 +1,49 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCANNER="$ROOT/scripts/check_no_rng_in_policy.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-mkdir -p "$TMP/scripts" "$TMP/backend/evidence"
-cp "$SCANNER" "$TMP/scripts/check_no_rng_in_policy.sh"
-printf 'const stable = 42;\n' > "$TMP/backend/evidence/clean.js"
+make_fixture() {
+  local root="$1"
+  for source_root in backend frontend integration scripts; do
+    mkdir -p "$root/$source_root"
+    printf 'const safe = true;\n' > "$root/$source_root/fixture.js"
+  done
+}
 
-CLEAN_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP" bash "$TMP/scripts/check_no_rng_in_policy.sh")"
-[[ "$CLEAN_OUTPUT" == *"RNG_POLICY_RESULT=PASS_NO_MATCHES"* ]]
+# backend/policy is intentionally absent: policy authority is external.
+# The scanner requires GitSovereign-owned source roots, not that external path.
+make_fixture "$TMP/clean"
+CLEAN_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP/clean" bash "$SCANNER")"
+[[ "$CLEAN_OUTPUT" == *"RNG_SCAN_POLICY_ENGINE=EXTERNAL_NOT_SCANNED"* ]]
+[[ "$CLEAN_OUTPUT" == *"RNG_SCAN_RESULT=PASS_NO_NONCRYPTOGRAPHIC_RANDOMNESS_IN_SCOPED_SOURCE"* ]]
 
-printf 'const value = Math.random();\n' > "$TMP/backend/evidence/unsafe.js"
+printf 'const value = Math.random();\n' > "$TMP/clean/frontend/dashboard.js"
 set +e
-MATH_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP" bash "$TMP/scripts/check_no_rng_in_policy.sh" 2>&1)"
-MATH_STATUS=$?
+DETECTED_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP/clean" bash "$SCANNER" 2>&1)"
+DETECTED_STATUS=$?
 set -e
-[[ "$MATH_STATUS" -eq 1 ]]
-[[ "$MATH_OUTPUT" == *"RNG_POLICY_RESULT=FAIL_MATCH"* ]]
+[[ "$DETECTED_STATUS" -eq 1 ]]
+[[ "$DETECTED_OUTPUT" == *"RNG_SCAN_RESULT=FAIL_NONCRYPTOGRAPHIC_RANDOMNESS"* ]]
 
-rm "$TMP/backend/evidence/unsafe.js"
-printf 'import random\n' > "$TMP/backend/evidence/unsafe.py"
+make_fixture "$TMP/missing"
+rm -rf "$TMP/missing/integration"
 set +e
-PYTHON_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP" bash "$TMP/scripts/check_no_rng_in_policy.sh" 2>&1)"
-PYTHON_STATUS=$?
-set -e
-[[ "$PYTHON_STATUS" -eq 1 ]]
-[[ "$PYTHON_OUTPUT" == *"RNG_POLICY_RESULT=FAIL_MATCH"* ]]
-
-rm -rf "$TMP/backend/evidence"
-set +e
-MISSING_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP" bash "$TMP/scripts/check_no_rng_in_policy.sh" 2>&1)"
+MISSING_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP/missing" bash "$SCANNER" 2>&1)"
 MISSING_STATUS=$?
 set -e
 [[ "$MISSING_STATUS" -eq 2 ]]
-[[ "$MISSING_OUTPUT" == *"RNG_SCAN_ERROR="* ]]
+[[ "$MISSING_OUTPUT" == *"required first-party source root is missing: integration"* ]]
 
-printf 'RNG_SCANNER_TESTS=PASS clean_detection_and_missing-target-error_cases\n'
+make_fixture "$TMP/empty"
+rm -f "$TMP/empty/scripts/fixture.js"
+set +e
+EMPTY_OUTPUT="$(GIT_SOVEREIGN_SCAN_ROOT="$TMP/empty" bash "$SCANNER" 2>&1)"
+EMPTY_STATUS=$?
+set -e
+[[ "$EMPTY_STATUS" -eq 2 ]]
+[[ "$EMPTY_OUTPUT" == *"has no scannable source files: scripts"* ]]
+
+printf 'POLICY_RNG_SCANNER_TESTS=PASS scoped_source_clean_detection_missing_and_empty_cases\n'
