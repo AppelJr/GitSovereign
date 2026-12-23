@@ -25,25 +25,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
-          git checkout --detach FETCH_HEAD
+          git checkout -B "ci-${GITHUB_RUN_ID:-local}" FETCH_HEAD
           if git config --get-all http.extraheader >/dev/null 2>&1; then
             git config --unset-all http.extraheader
           fi
 
       - name: System Python
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           python3 --version
           python3 -m pip install --upgrade pip
 
       - name: Install and verify Quart stack
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           python3 -m pip install --no-cache-dir quart fastapi pynacl pydantic pytest-asyncio
           python3 - <<'PY'
           import fastapi
@@ -53,3 +56,19 @@ jobs:
           import pytest_asyncio
           print('Quart imports: ok')
           PY
+
+      - name: Always emit build log tail and job result
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
+          printf 'GITSOEVEREIGN_COMMIT=%s\n' "${GITHUB_SHA:-unknown}"
+          printf 'GITSOEVEREIGN_JOB_STATUS=%s\n' "${{ job.status }}"
+          if [[ -f "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log" ]]; then
+            printf 'GITSOEVEREIGN_LOG_TAIL_BEGIN\n'
+            tail -n 120 "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log"
+            printf 'GITSOEVEREIGN_LOG_TAIL_END\n'
+          else
+            printf 'GITSOEVEREIGN_LOG_FILE=NOT_CREATED\n'
+          fi
