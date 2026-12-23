@@ -7,22 +7,22 @@ status_values: [PASS, FAIL, BLOCKED, NOT_RUN, STALE, UNPROVEN]
 tasks:
   - task: PO.1.1
     status: UNPROVEN
-    evidence: []
+    evidence: ["compliance/ssdf-security-requirements-v1.0-DRAFT.md"]
     verified_by: null
     verified_at: null
   - task: PO.1.2
     status: UNPROVEN
-    evidence: []
+    evidence: ["compliance/ssdf-security-requirements-v1.0-DRAFT.md"]
     verified_by: null
     verified_at: null
   - task: PO.1.3
     status: BLOCKED
-    evidence: []
+    evidence: ["compliance/ssdf-third-party-acquisition-v1.0-DRAFT.md"]
     verified_by: null
     verified_at: null
   - task: PO.2.1
     status: UNPROVEN
-    evidence: []
+    evidence: ["compliance/ssdf-roles-responsibilities-v1.0-DRAFT.md"]
     verified_by: null
     verified_at: null
   - task: PO.2.2
@@ -67,7 +67,7 @@ tasks:
     verified_at: "2026-12-12T00:50:36Z"
   - task: PO.5.2
     status: BLOCKED
-    evidence: []
+    evidence: ["compliance/ssdf-developer-endpoint-baseline-v1.0-DRAFT.md"]
     verified_by: null
     verified_at: null
   - task: PS.1.1
@@ -91,8 +91,8 @@ tasks:
     verified_by: null
     verified_at: null
   - task: PW.1.1
-    status: BLOCKED
-    evidence: []
+    status: UNPROVEN
+    evidence: ["compliance/ssdf-threat-model-gitsovereign-v1.0.md"]
     verified_by: null
     verified_at: null
   - task: PW.1.2
