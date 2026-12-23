@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Rejects non-cryptographic RNG use in policy/evidence code.
-# Missing optional target directories are reported; scanner errors fail closed.
+# Scan every first-party executable source tree owned by GitSovereign.
+# GateOne/Sovereignty-AI-Gate own policy evaluation; this repository does not
+# claim to scan or certify those external policy engines.
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,41 +13,49 @@ if [[ ! -d "$SCAN_ROOT" ]]; then
   exit 2
 fi
 
-TARGETS=(backend/policy backend/evidence)
-SCANNED=()
-for relative in "${TARGETS[@]}"; do
-  if [[ -d "$SCAN_ROOT/$relative" ]]; then
-    SCANNED+=("$relative")
+SOURCE_ROOTS=(backend frontend integration scripts)
+SOURCE_FILES=()
+LIST_FILE="$(mktemp)"
+trap 'rm -f "$LIST_FILE"' EXIT
+
+for relative in "${SOURCE_ROOTS[@]}"; do
+  directory="$SCAN_ROOT/$relative"
+  if [[ ! -d "$directory" ]]; then
+    printf 'RNG_SCAN_ERROR=required first-party source root is missing: %s\n' "$relative" >&2
+    exit 2
+  fi
+  if ! find "$directory" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.tsx' -o -name '*.py' \) -print0 > "$LIST_FILE"; then
+    printf 'RNG_SCAN_ERROR=unable to enumerate source root: %s\n' "$relative" >&2
+    exit 2
+  fi
+  mapfile -d '' -t FOUND_FILES < "$LIST_FILE"
+  if [[ "${#FOUND_FILES[@]}" -eq 0 ]]; then
+    printf 'RNG_SCAN_ERROR=required first-party source root has no scannable source files: %s\n' "$relative" >&2
+    exit 2
+  fi
+  SOURCE_FILES+=("${FOUND_FILES[@]}")
+done
+
+MATCH_COUNT=0
+for file in "${SOURCE_FILES[@]}"; do
+  if MATCHES="$(grep -nE 'Math\.random|^[[:space:]]*import random([[:space:]]|$)|^[[:space:]]*from random import([[:space:]]|$)' "$file" 2>&1)"; then
+    printf '%s\n' "$MATCHES" >&2
+    MATCH_COUNT=$((MATCH_COUNT + 1))
   else
-    printf 'RNG_SCAN_SKIPPED_MISSING_DIRECTORY=%s\n' "$relative"
+    GREP_STATUS=$?
+    if [[ "$GREP_STATUS" -ne 1 ]]; then
+      printf 'RNG_SCAN_ERROR=grep exited %s for %s: %s\n' "$GREP_STATUS" "$file" "$MATCHES" >&2
+      exit 2
+    fi
   fi
 done
 
-if [[ "${#SCANNED[@]}" -eq 0 ]]; then
-  printf 'RNG_SCAN_ERROR=no configured policy/evidence directories exist\n' >&2
-  exit 2
+if [[ "$MATCH_COUNT" -gt 0 ]]; then
+  printf 'RNG_SCAN_RESULT=FAIL_NONCRYPTOGRAPHIC_RANDOMNESS\n' >&2
+  exit 1
 fi
 
-PATTERN='Math\.random|(^|[[:space:]])import[[:space:]]+random([[:space:]]|$)|from[[:space:]]+random[[:space:]]+import'
-for relative in "${SCANNED[@]}"; do
-  set +e
-  MATCHES="$(grep -rnE -- "$PATTERN" "$SCAN_ROOT/$relative" 2>&1)"
-  GREP_STATUS=$?
-  set -e
-
-  case "$GREP_STATUS" in
-    0)
-      printf '%s\n' "$MATCHES" >&2
-      printf 'RNG_POLICY_RESULT=FAIL_MATCH\n' >&2
-      exit 1
-      ;;
-    1)
-      ;;
-    *)
-      printf 'RNG_SCAN_ERROR=grep exited %s for %s: %s\n' "$GREP_STATUS" "$relative" "$MATCHES" >&2
-      exit 2
-      ;;
-  esac
-done
-
-printf 'RNG_POLICY_RESULT=PASS_NO_MATCHES\n'
+printf 'RNG_SCAN_SCOPE=backend,frontend,integration,scripts\n'
+printf 'RNG_SCAN_POLICY_ENGINE=EXTERNAL_NOT_SCANNED\n'
+printf 'RNG_SCAN_SOURCE_FILES=%s\n' "${#SOURCE_FILES[@]}"
+printf 'RNG_SCAN_RESULT=PASS_NO_NONCRYPTOGRAPHIC_RANDOMNESS_IN_SCOPED_SOURCE\n'
