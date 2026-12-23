@@ -19,7 +19,7 @@ jobs:
       - name: Checkout exact commit (native git, no external action)
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -37,21 +37,21 @@ jobs:
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 
       - name: Build pinned noble-hashes BLAKE3 module
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           bash scripts/build_noble_hashes.sh
 
       - name: Test secret scanner fail-closed behavior
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           bash tests/test_check_no_secrets.sh
 
       - name: Enforce repository secret and policy-RNG guards
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -59,7 +59,7 @@ jobs:
           bash scripts/check_no_rng_in_policy.sh
 
       - name: Verify Python
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -67,7 +67,7 @@ jobs:
           python3 -m pip install --upgrade pip
 
       - name: Verify OpenAI provider lane contract
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -77,7 +77,7 @@ jobs:
           node --test tests/openai-provider-lane.test.js
 
       - name: Verify BLAKE3-512 evidence ledger
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -86,7 +86,7 @@ jobs:
 
       - name: Always emit build log tail and job result
         if: always()
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -u
           printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
