@@ -177,7 +177,7 @@ class EvidenceLedger {
       throw error;
     }
     try {
-      fs.writeSync(lockFd, `${process.pid}\n`);
+      writeAll(lockFd, String(process.pid) + '\n');
       fs.fsyncSync(lockFd);
     } catch (error) {
       fs.closeSync(lockFd);

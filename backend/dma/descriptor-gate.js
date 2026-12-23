@@ -47,9 +47,9 @@ class DmaDescriptorGate {
     try {
       d=this.validate(raw);
       this.seen.add(d.descriptor_id);
+      await this.scar.append({event:'DMA_DESCRIPTOR_DECISION',decision:'ALLOW',phase:'PRE_EXECUTION',descriptor_id:d.descriptor_id,transaction_id:d.transaction_id,source_domain:d.source_domain,destination_domain:d.destination_domain,operation:d.operation,policy_epoch:d.policy_epoch,descriptor_digest:canonicalHash(d),reason_code:'AUTHORIZED'});
       const result=await this.hardware.execute(d);
       if (!result || result.completed!==true) throw Object.assign(new Error('DMA_COMPLETION_INVALID'),{code:'DMA_COMPLETION_INVALID'});
-      await this.scar.append({event:'DMA_DESCRIPTOR_DECISION',decision:'ALLOW',descriptor_id:d.descriptor_id,transaction_id:d.transaction_id,source_domain:d.source_domain,destination_domain:d.destination_domain,operation:d.operation,policy_epoch:d.policy_epoch,descriptor_digest:canonicalHash(d),reason_code:'AUTHORIZED'});
       return {decision:'ALLOW',descriptor_digest:canonicalHash(d),result};
     } catch (error) {
       const reason=error.code||'DESCRIPTOR_INVALID'; let ref=null, captured=false, scrubbed=false;
