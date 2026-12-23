@@ -23,7 +23,7 @@ jobs:
       - name: Checkout exact commit (native git, no external action)
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -59,7 +59,7 @@ jobs:
 
       - name: Always emit build log tail and job result
         if: always()
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -u
           printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
