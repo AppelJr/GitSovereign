@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -Eeuo pipefail
+set -Ee -u
 
 ROOT="$(git rev-parse --show-toplevel)"
 EXPECTED_NOBLE_HASHES_COMMIT="c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
