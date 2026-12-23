@@ -23,7 +23,7 @@ jobs:
       - name: Native Git checkout of exact full SHA
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -44,14 +44,14 @@ jobs:
           echo "NOBLE_HASHES_SUBMODULE=PINNED"
 
       - name: Build pinned noble-hashes BLAKE3 module
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           bash scripts/build_noble_hashes.sh
 
       - name: Initialize and verify pinned BLAKE3 source
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -67,7 +67,7 @@ jobs:
           echo "BLAKE3_SOURCE_SUBMODULE=${actual}"
 
       - name: Build pinned BLAKE3 dependency from verified source
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -77,20 +77,20 @@ jobs:
           node --check vendor/noble-hashes/blake3.js
 
       - name: Test secret scanner fail-closed behavior
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           bash tests/test_check_no_secrets.sh
 
       - name: Test policy RNG scanner fail-closed behavior
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           bash tests/test_check_no_rng_in_policy.sh
       - name: Enforce repository secret and policy-RNG guards
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -98,7 +98,7 @@ jobs:
           bash scripts/check_no_rng_in_policy.sh
 
       - name: Validate SSDF controls and guard wiring
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -152,14 +152,14 @@ jobs:
           PY
 
       - name: Run SSDF watchdog unit tests
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           python3 -m unittest discover -s tests -p "test_*.py"
 
       - name: Run SSDF watchdog
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -167,7 +167,7 @@ jobs:
 
       - name: Run evidence ledger checks
         if: always()
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -176,7 +176,7 @@ jobs:
 
       - name: Always emit build log tail and job result
         if: always()
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -u
           printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
