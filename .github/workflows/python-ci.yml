@@ -2,7 +2,7 @@ name: Python CI
 
 on:
   push:
-    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, codex/ssdf-evidence-integrity-remediation]
+    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, codex/ssdf-evidence-integrity-remediation, "maintenance/**"]
   pull_request:
     branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, codex/ssdf-evidence-integrity-remediation]
   workflow_dispatch:
