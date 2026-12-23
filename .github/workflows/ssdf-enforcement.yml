@@ -2,9 +2,9 @@ name: SSDF Enforcement
 
 on:
   pull_request:
-    branches: ["main"]
+    branches: ["main", "main/**"]
   push:
-    branches: ["main", "agent/**", "fix/**"]
+    branches: ["main", "main/**", "agent/**", "fix/**"]
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
           [[ "${GITHUB_SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "INVALID_FULL_SHA" >&2; exit 1; }
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
@@ -78,6 +78,11 @@ jobs:
           set -Eeuo pipefail
           bash tests/test_check_no_secrets.sh
 
+      - name: Test policy RNG scanner fail-closed behavior
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash tests/test_check_no_rng_in_policy.sh
       - name: Enforce repository secret and policy-RNG guards
         shell: bash
         run: |
@@ -101,6 +106,7 @@ jobs:
               "scripts/check_no_secrets.sh",
               "scripts/check_no_rng_in_policy.sh",
               "tests/test_check_no_secrets.sh",
+              "tests/test_check_no_rng_in_policy.sh",
               "tests/test_ssdf_watchdog.py",
           ]
 
