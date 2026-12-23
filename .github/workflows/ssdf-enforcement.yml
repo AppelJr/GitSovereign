@@ -2,9 +2,9 @@ name: SSDF Enforcement
 
 on:
   pull_request:
-    branches: [main, "main/**"]
+    branches: ["main", "main/**"]
   push:
-    branches: [main, "main/**"]
+    branches: ["main", "main/**", "agent/**", "fix/**"]
   workflow_dispatch:
 
 permissions:
@@ -156,6 +156,7 @@ jobs:
           python3 scripts/ssdf_watchdog.py
 
       - name: Run evidence ledger checks
+        if: always()
         shell: bash
         run: |
           set -Eeuo pipefail
