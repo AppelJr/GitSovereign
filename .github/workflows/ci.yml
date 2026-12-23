@@ -19,7 +19,7 @@ jobs:
       - name: Checkout exact commit (native git, no external action)
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
           [[ "${GITHUB_SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "INVALID_FULL_SHA" >&2; exit 1; }
@@ -34,13 +34,13 @@ jobs:
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 
       - name: Build pinned noble-hashes BLAKE3 module
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
           bash scripts/build_noble_hashes.sh
 
       - name: Verify incident SCAR ledger hash chain
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
           node - <<'NODE'
@@ -73,33 +73,33 @@ jobs:
           NODE
 
       - name: Test secret scanner fail-closed behavior
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
           bash tests/test_check_no_secrets.sh
 
       - name: Enforce repository secret and policy-RNG guards
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
           bash scripts/check_no_secrets.sh
           bash scripts/check_no_rng_in_policy.sh
 
       - name: Test policy-RNG scanner outcomes
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
           bash tests/test_check_no_rng_in_policy.sh
 
       - name: Verify Python
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
           python3 --version
           python3 -m pip install --upgrade pip
 
       - name: Verify OpenAI provider lane contract
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
           node --version
@@ -108,7 +108,7 @@ jobs:
           node --test tests/openai-provider-lane.test.js
 
       - name: Verify BLAKE3-512 evidence ledger and governed Git adapter
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
           node --check backend/evidence/ledger.js

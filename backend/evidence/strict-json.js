@@ -23,13 +23,13 @@ function parseStrictJSON(source) {
     ws(); const c = source[i];
     if (c === '"') return str();
     if (c === '{') {
-      i++; ws(); const out = Object.create(null), keys = new Set();
+      i++; ws(); const out = {}, keys = new Set();
       if (source[i] === '}') { i++; return out; }
       while (true) {
         ws(); if (source[i] !== '"') fail('Expected object key');
         const k = str(); if (keys.has(k)) fail('Duplicate object key: ' + k); keys.add(k);
         ws(); if (source[i++] !== ':') fail('Expected colon');
-        out[k] = val(depth + 1); ws();
+        Object.defineProperty(out, k, { value: val(depth + 1), enumerable: true, writable: true, configurable: true }); ws();
         if (source[i] === '}') { i++; return out; }
         if (source[i++] !== ',') fail('Expected comma');
       }
