@@ -38,6 +38,7 @@ jobs:
             git config --unset-all http.extraheader
           fi
           git submodule update --init --recursive
+          git submodule foreach --recursive 'git switch -C "ci-${GITHUB_RUN_ID:-local}"'
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
           echo "CHECKOUT_MODE=native-git"
           echo "FULL_SHA=${GITHUB_SHA}"
@@ -56,6 +57,7 @@ jobs:
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           git submodule update --init vendor/noble-hashes
+          git submodule foreach --recursive 'git switch -C "ci-${GITHUB_RUN_ID:-local}"'
           expected="c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
           actual="$(git -C vendor/noble-hashes rev-parse HEAD)"
           test "${actual}" = "${expected}" || {
