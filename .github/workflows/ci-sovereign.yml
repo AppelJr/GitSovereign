@@ -19,7 +19,7 @@ jobs:
       - name: Fetch exact revision into named build branch
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
@@ -36,7 +36,7 @@ jobs:
           git submodule update --init --depth 1 vendor/noble-hashes
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
       - name: Build pinned BLAKE3 dependency
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -45,7 +45,7 @@ jobs:
           node --check vendor/noble-hashes/blake3.js
 
       - name: Run Python governance tests
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -53,7 +53,7 @@ jobs:
           python3 -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Run Node provider and evidence-ledger tests
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -63,7 +63,7 @@ jobs:
           node --test tests/evidence-ledger.test.js tests/openai-provider-lane.test.js
 
       - name: Verify secret and policy-RNG guards
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -72,7 +72,7 @@ jobs:
           bash scripts/check_no_rng_in_policy.sh
 
       - name: Verify SSDF control-gate structure
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
@@ -80,7 +80,7 @@ jobs:
 
       - name: Always emit build log tail and job result
         if: always()
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
           set -u
           printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
