@@ -319,6 +319,7 @@
     "gateone_receipt_hash_algorithm": "BLAKE3-512",
     "gateone_receipt_signature_algorithm": "ML-DSA-87",
     "scar_chain_hash_algorithm": "BLAKE3-512",
-    "ulpa_accounting_ledger": "separate SHA-256 accounting chain; not a SCAR hash-chain substitution"
+    "ulpa_accounting_ledger": "separate SHA-256 accounting chain; not a SCAR hash-chain substitution",
+    "legacy_scar_read_policy": "Historical SHA-256 SCAR entries are verification-only and are never rewritten; new SCAR events must use BLAKE3-512; downgrade after BLAKE3-512 is rejected."
   }
 }
