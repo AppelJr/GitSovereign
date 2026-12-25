@@ -10,11 +10,11 @@ Git-Sovereign is **not** an authorization authority. It never decides who may ac
 ```
 Genesis ──────── emits immutable TaskEnvelopes
    │
-GateOne ──────── verifies requester + capability
+GateOne ──────── verifies requester + target + capability + policy + receipt
    │
 GateOne ─────────── issues the sole final task-bound authorization decision
    │
-Risk Engine ──── evaluates operation scope + runtime conditions
+Risk Engine ──── returns task-bound risk assessment only; no grant or dispatch
    │
 Git-Sovereign ── receives narrow operation request + verified
    │               authorization receipt + evidence references
@@ -27,10 +27,10 @@ SCAR ─────────── records request, decision, repository ide
 ## Required Call Path (Not Yet Wired)
 
 1. **Genesis** supplies an immutable task envelope and target repository identity.
-2. **GateOne** verifies the authenticated requester and capability.
+2. **GateOne** verifies the authenticated requester, Genesis v3 BLAKE3-512 envelope, target, capability, policy, approval, expiry, and replay binding, then issues the sole final authorization receipt.
 3. **Sovereignty-AI-Gate** consumes and validates the GateOne receipt and enforces downstream policy/capability scope; it cannot mint or widen authorization.
 4. **Risk Engine** returns typed runtime risk-assessment evidence only; it cannot issue the final authorization or dispatch.
-5. **Git-Sovereign** receives a narrow operation request plus the verified authorization receipt and evidence references.
+5. **Git-Sovereign** receives a narrow operation request plus the verified GateOne authorization receipt, Risk Engine assessment, and evidence references.
 6. **Git-Sovereign** returns a structured result and commit/tree identifiers.
 7. **SCAR** records the request, decision, repository identity, result, and evidence.
 
