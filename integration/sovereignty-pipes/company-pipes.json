@@ -304,5 +304,14 @@
   "bindings": {
     "risk_engine_target": "Genesis v3 target is passed unchanged as RiskAssessmentRequest.target_id and owner-approval target binding",
     "risk_engine_digest": "Genesis v3 BLAKE3-512 digest is passed unchanged as RiskAssessmentRequest.request_digest"
+  },
+  "cryptographic_contract": {
+    "genesis_task_envelope": "sovereignty.genesis.task-envelope.v3",
+    "genesis_task_digest_algorithm": "BLAKE3-512",
+    "genesis_task_digest_encoding": "128 lowercase hexadecimal characters; raw digest; no prefix or algorithm alias",
+    "gateone_receipt_hash_algorithm": "BLAKE3-512",
+    "gateone_receipt_signature_algorithm": "ML-DSA-87",
+    "scar_chain_hash_algorithm": "BLAKE3-512",
+    "ulpa_accounting_ledger": "separate SHA-256 accounting chain; not a SCAR hash-chain substitution"
   }
 }
