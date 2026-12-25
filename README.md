@@ -12,7 +12,7 @@ Genesis ──────── emits immutable TaskEnvelopes
    │
 GateOne ──────── verifies requester + capability
    │
-Sovereignty-AI-Gate ─ issues task-bound authorization decision
+GateOne ─────────── issues the sole final task-bound authorization decision
    │
 Risk Engine ──── evaluates operation scope + runtime conditions
    │
@@ -28,13 +28,13 @@ SCAR ─────────── records request, decision, repository ide
 
 1. **Genesis** supplies an immutable task envelope and target repository identity.
 2. **GateOne** verifies the authenticated requester and capability.
-3. **Sovereignty-AI-Gate** issues the task-bound authorization decision.
-4. **Risk Engine** evaluates operation scope and runtime conditions.
+3. **Sovereignty-AI-Gate** consumes and validates the GateOne receipt and enforces downstream policy/capability scope; it cannot mint or widen authorization.
+4. **Risk Engine** returns typed runtime risk-assessment evidence only; it cannot issue the final authorization or dispatch.
 5. **Git-Sovereign** receives a narrow operation request plus the verified authorization receipt and evidence references.
 6. **Git-Sovereign** returns a structured result and commit/tree identifiers.
 7. **SCAR** records the request, decision, repository identity, result, and evidence.
 
-The model router must never invoke Git-Sovereign directly. Every call enters through Genesis.
+The model router must never invoke Git-Sovereign directly. Every call enters through Genesis, GateOne authorization, downstream receipt validation, and risk assessment.
 
 ## Default-Deny Contract (Runtime Adapter Not Yet Implemented)
 
