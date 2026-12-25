@@ -149,7 +149,8 @@
       "baseline_branch": "main",
       "baseline_commit": "3b78838a758a26048ddc9dc90b49b320d5e9244c",
       "working_branch": "integration/genesis-gateone-runtime",
-      "role": "sole_task_bound_authorization_and_owner_identity_receipt_issuer"
+      "role": "sole_task_bound_authorization_and_owner_identity_receipt_issuer",
+      "working_commit": "f3ac9d21b788e838c96ddad505824f10b8d7bde0"
     },
     {
       "repo": "AppelJr/ISO-UNC-AI",
@@ -174,7 +175,8 @@
       "baseline_branch": "main",
       "baseline_commit": "c48f323b853e4e33ae98f59567f3e66c1713882f",
       "working_branch": "integration/parallel-12",
-      "role": "policy_capability_enforcement_and_gateone_receipt_consumer_no_authority_minting"
+      "role": "policy_capability_enforcement_and_gateone_receipt_consumer_no_authority_minting",
+      "working_commit": "a3af7eaecc87e5a1a026171c43db3d7c25bc2860"
     },
     {
       "repo": "AppelJr/NeuralScene-iOS",
@@ -193,28 +195,32 @@
       "baseline_branch": "main",
       "baseline_commit": "a9e1d4ec144f13424cee3d6be0a11fc80a245312",
       "working_branch": "integration/genesis-gateone-runtime",
-      "role": "immutable_task_envelope_and_route_proposal_not_authority"
+      "role": "immutable_task_envelope_and_route_proposal_not_authority",
+      "working_commit": "bae0e63ddeee67b2e758f31872682d79ab079659"
     },
     {
       "repo": "AppelJr/GitSovereign",
       "baseline_branch": "main",
       "baseline_commit": "a24cda4beeab979e8bfdf1aef375e7fe214ec993",
       "working_branch": "integration/lifecycle-contract-v1-20261222",
-      "role": "governed_git_operations_and_blake3_512_repository_integrity_evidence"
+      "role": "governed_git_operations_and_blake3_512_repository_integrity_evidence",
+      "working_commit": "bb2de33fe374ba17591e3a0545742f4785a9f980"
     },
     {
       "repo": "AppelJr/DevAssist420",
       "baseline_branch": "main",
       "baseline_commit": "8c14e83473213626e4bbbf6f6b7c4fee295bf35f",
       "working_branch": "integration/lifecycle-contract-v1-20261222",
-      "role": "coordination_and_device_execution_broker_no_authority"
+      "role": "coordination_and_device_execution_broker_no_authority",
+      "working_commit": "f95c2c053d5b85524f17cd9e99cf3bd678a2294b"
     },
     {
       "repo": "AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance",
       "baseline_branch": "main",
       "baseline_commit": "300748b7a09c973be48421e0b00f7a3d5f5142b3",
       "working_branch": "integration/lifecycle-contract-v1-20261222",
-      "role": "runtime_risk_assessment_only_not_final_authorization"
+      "role": "runtime_risk_assessment_only_not_final_authorization",
+      "working_commit": "553ccb72d5490ccaa72c198bc64afe8454eb2a10"
     }
   ],
   "required_receipt_fields": [
@@ -253,7 +259,7 @@
   "federation": {
     "id": "Parallel-12",
     "repository_count": 12,
-    "pin_semantics": "Repository commit pins identify the inspected baseline. Integration branches are separate working lanes; no pin implies merge or deployment approval."
+    "pin_semantics": "baseline_commit pins the inspected main baseline; working_commit pins the named integration branch snapshot at this manifest revision. Neither implies merge, deployment, or activation approval."
   },
   "supporting_repositories": [
     {
@@ -261,7 +267,8 @@
       "baseline_branch": "main",
       "baseline_commit": "8d97075ac0a665987828eb23c9b522ca4fb08230f2598a2dea4ae75fd8837ae9",
       "working_branch": "owner/authority-scar-ulpa-20261222",
-      "role": "per_invocation_provider_usage_and_cost_accounting_sha256_chain_separate_from_scar"
+      "role": "per_invocation_provider_usage_and_cost_accounting_sha256_chain_separate_from_scar",
+      "working_commit": "a6cd5c28e6304e51b3d374fe2ca50c1b551adf835a3ee0551a7e850c6f3b382b"
     }
   ],
   "hash_profiles": {
