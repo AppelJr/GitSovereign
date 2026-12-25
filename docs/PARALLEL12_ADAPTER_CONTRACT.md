@@ -8,13 +8,13 @@ authorization authority and must not be invoked directly by the model router.
 ## Required call path
 
 1. Genesis supplies an immutable task envelope and target repository identity.
-2. GateOne verifies the authenticated requester and capability.
-3. Sovereignty-AI-Gate issues the task-bound authorization decision.
-4. Risk Engine evaluates operation scope and runtime conditions.
+2. GateOne verifies the authenticated requester, Genesis v3 BLAKE3-512 envelope, target, capability, policy, approval, expiry, and replay binding, then issues the sole final task-bound authorization receipt.
+3. Sovereignty-AI-Gate verifies/consumes the GateOne receipt; it is not an independent authorization issuer.
+4. Risk Engine returns a typed risk assessment bound to the same task digest and target; its status is not an ALLOW decision.
 5. Git-Sovereign receives a narrow operation request plus the verified
    authorization receipt and evidence references.
 6. Git-Sovereign returns a structured result and commit/tree identifiers.
-7. SCAR records the request, decision, repository identity, result, and evidence.
+7. GateOne signed SCAR records the authorization and execution evidence. GitSovereign's BLAKE3-512 ledger records repository-operation integrity only; it is not a signature or authorization authority.
 
 ## Default deny
 
