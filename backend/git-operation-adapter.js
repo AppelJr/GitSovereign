@@ -2,12 +2,12 @@
 
 const fs = require('node:fs');
 const pathModule = require('node:path');
-const { execFile } = require('node:child_process');
+const { execFile, spawn } = require('node:child_process');
 const { promisify } = require('node:util');
 const { canonicalHash } = require('./evidence/ledger');
 
 const execFileAsync = promisify(execFile);
-const TASK_DIGEST_PREFIX = 'blake3-512:';
+const SCAR_HASH_PREFIX = 'blake3-512:';
 const TASK_DIGEST_HEX_LENGTH = 128;
 const READ_OPERATIONS = new Set(['status', 'log', 'branch_list']);
 
@@ -35,8 +35,122 @@ class GitSovereignOperationDenied extends Error {
   }
 }
 
+function createGateOneReceiptVerifier(options = {}) {
+  const python = options.python || process.env.GATEONE_PYTHON || 'python3';
+  const rootValue = options.repoRoot || process.env.GATEONE_REPO_ROOT;
+  const scriptValue = options.scriptPath || process.env.GATEONE_RECEIPT_VERIFIER_PATH;
+  const timeoutMs = Number.isSafeInteger(options.timeoutMs) && options.timeoutMs > 0
+    ? Math.min(options.timeoutMs, 30000)
+    : 5000;
+
+  return async function verifyGateOneReceipt(receipt, binding) {
+    if (!rootValue) throw new GitSovereignOperationDenied('GATEONE_VERIFIER_NOT_CONFIGURED');
+    for (const key of ['GATEONE_MLDSA87_PUBLIC_KEY_B64', 'GATEONE_TRUST_DB_PATH', 'OQS_INSTALL_PATH']) {
+      if (!process.env[key]) throw new GitSovereignOperationDenied('GATEONE_VERIFIER_NOT_CONFIGURED');
+    }
+    let root;
+    let script;
+    try {
+      root = fs.realpathSync(pathModule.resolve(rootValue));
+      const candidate = scriptValue
+        ? (pathModule.isAbsolute(scriptValue) ? scriptValue : pathModule.resolve(root, scriptValue))
+        : pathModule.join(root, 'scripts', 'verify_authorization_receipt.py');
+      const stat = fs.lstatSync(candidate);
+      if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('not a regular file');
+      script = fs.realpathSync(candidate);
+      const relative = pathModule.relative(root, script);
+      if (!relative || relative.startsWith('..') || pathModule.isAbsolute(relative)) throw new Error('path escaped repository');
+    } catch {
+      throw new GitSovereignOperationDenied('GATEONE_VERIFIER_NOT_CONFIGURED');
+    }
+    const request = {
+      receipt,
+      task_envelope: binding.task_envelope,
+      task_payload: binding.task_payload,
+      expected_task_id: binding.expected_task_id,
+      expected_task_digest: binding.expected_task_digest,
+      expected_capability_id: binding.expected_capability_id,
+      expected_audience: binding.expected_audience,
+    };
+    let input;
+    try { input = Buffer.from(JSON.stringify(request), 'utf8'); } catch {
+      throw new GitSovereignOperationDenied('GATEONE_INPUT_INVALID');
+    }
+    if (input.length > 131072) throw new GitSovereignOperationDenied('GATEONE_INPUT_TOO_LARGE');
+    const env = { ...process.env };
+    delete env.PYTHONPATH;
+    env.PYTHONPATH = [pathModule.join(root, 'src'), root].join(pathModule.delimiter);
+
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      let stdout = Buffer.alloc(0);
+      let stderrSize = 0;
+      const child = spawn(python, [script], {
+        cwd: root, env, shell: false, windowsHide: true,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      const finish = (error, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (error) reject(error);
+        else resolve(value);
+      };
+      const timer = setTimeout(() => {
+        child.kill();
+        finish(new GitSovereignOperationDenied('GATEONE_VERIFIER_TIMEOUT'));
+      }, timeoutMs);
+      if (typeof timer.unref === 'function') timer.unref();
+      child.stdout.on('data', (chunk) => {
+        stdout = Buffer.concat([stdout, chunk]);
+        if (stdout.length > 16384) {
+          child.kill();
+          finish(new GitSovereignOperationDenied('GATEONE_VERIFIER_OUTPUT_INVALID'));
+        }
+      });
+      child.stderr.on('data', (chunk) => {
+        stderrSize += chunk.length;
+        if (stderrSize > 16384) {
+          child.kill();
+          finish(new GitSovereignOperationDenied('GATEONE_VERIFIER_OUTPUT_INVALID'));
+        }
+      });
+      child.on('error', () => finish(new GitSovereignOperationDenied('GATEONE_VERIFIER_UNAVAILABLE')));
+      child.on('close', (code) => {
+        if (settled) return;
+        let result;
+        try { result = JSON.parse(stdout.toString('utf8')); } catch {
+          finish(new GitSovereignOperationDenied('GATEONE_VERIFIER_OUTPUT_INVALID'));
+          return;
+        }
+        if (code !== 0 || result?.ok !== true || !result.claims || typeof result.claims !== 'object') {
+          finish(new GitSovereignOperationDenied(
+            typeof result?.reason_code === 'string' ? result.reason_code : 'GATEONE_RECEIPT_INVALID',
+          ));
+          return;
+        }
+        finish(null, result.claims);
+      });
+      child.stdin.on('error', () => {});
+      child.stdin.end(input);
+    });
+  };
+}
+
+function normalizeJson(value) {
+  if (Array.isArray(value)) return value.map(normalizeJson);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, normalizeJson(value[key])]));
+  }
+  return value;
+}
+
+function sameJson(left, right) {
+  return JSON.stringify(normalizeJson(left)) === JSON.stringify(normalizeJson(right));
+}
+
 class GitSovereignOperationAdapter {
-  constructor({ repositories, verifyGateReceipt, verifyMachineKey, scar }) {
+  constructor({ repositories, verifyGateReceipt = createGateOneReceiptVerifier(), verifyMachineKey, scar }) {
     if (!repositories || typeof repositories !== 'object' || Array.isArray(repositories)) {
       throw new TypeError('repository allowlist is required');
     }
@@ -74,8 +188,8 @@ class GitSovereignOperationAdapter {
       payload,
     });
     if (!receipt || typeof receipt.event_hash !== 'string' ||
-        !receipt.event_hash.startsWith(TASK_DIGEST_PREFIX) ||
-        !isLowerHex(receipt.event_hash.slice(TASK_DIGEST_PREFIX.length), TASK_DIGEST_HEX_LENGTH) ||
+        !receipt.event_hash.startsWith(SCAR_HASH_PREFIX) ||
+        !isLowerHex(receipt.event_hash.slice(SCAR_HASH_PREFIX.length), TASK_DIGEST_HEX_LENGTH) ||
         typeof receipt.signature !== 'string' || receipt.signature.length === 0) {
       throw new GitSovereignOperationDenied('SCAR_SIGNED_RECEIPT_MISSING');
     }
@@ -102,12 +216,14 @@ class GitSovereignOperationAdapter {
     }
     const taskId = requireText(task.task_id, 'task_id');
     const taskDigest = requireText(task.task_digest, 'task_digest');
-    const validBlake3Prefixed = taskDigest.startsWith(TASK_DIGEST_PREFIX) &&
-      isLowerHex(taskDigest.slice(TASK_DIGEST_PREFIX.length), TASK_DIGEST_HEX_LENGTH);
-    const validGenesisBlake3 = isLowerHex(taskDigest, TASK_DIGEST_HEX_LENGTH);
-    const validGenesisSha256 = isLowerHex(taskDigest, 64);
-    if (!validBlake3Prefixed && !validGenesisBlake3 && !validGenesisSha256) {
+    if (!isLowerHex(taskDigest, TASK_DIGEST_HEX_LENGTH)) {
       throw new GitSovereignOperationDenied('TASK_DIGEST_INVALID');
+    }
+    const taskEnvelope = task.task_envelope;
+    const taskPayload = task.task_payload;
+    if (!taskEnvelope || typeof taskEnvelope !== 'object' || Array.isArray(taskEnvelope) ||
+        !taskPayload || typeof taskPayload !== 'object' || Array.isArray(taskPayload)) {
+      throw new GitSovereignOperationDenied('GENESIS_V3_ENVELOPE_AND_PAYLOAD_REQUIRED');
     }
     requireText(repoId, 'repo_id');
     if (!READ_OPERATIONS.has(operation)) {
@@ -121,19 +237,47 @@ class GitSovereignOperationAdapter {
     const repositoryPath = this.repositories.get(repoId);
     if (!repositoryPath) throw new GitSovereignOperationDenied('REPOSITORY_NOT_ALLOWLISTED');
 
+    const capability = 'git.read.' + operation;
+    const intent = capability;
+    const scope = 'repository/read';
+    if (taskEnvelope.schema_version !== 'sovereignty.genesis.task-envelope.v3' ||
+        taskEnvelope.hash_algorithm !== 'BLAKE3-512' ||
+        taskEnvelope.signature_algorithm !== 'ML-DSA-87' ||
+        taskEnvelope.envelope_id !== taskId ||
+        taskEnvelope.digest !== taskDigest ||
+        taskEnvelope.target !== repoId ||
+        taskEnvelope.intent !== intent ||
+        typeof taskEnvelope.actor !== 'string' || !taskEnvelope.actor.trim() ||
+        !Array.isArray(taskEnvelope.constraints?.scope) ||
+        !taskEnvelope.constraints.scope.includes(scope) ||
+        taskPayload.operation !== intent ||
+        taskPayload.target !== repoId ||
+        taskPayload.capability_id !== capability ||
+        taskPayload.scope !== scope ||
+        !sameJson(taskPayload.input, args)) {
+      throw new GitSovereignOperationDenied('GENESIS_TASK_BINDING_INVALID');
+    }
+
     const claims = await this.verifyGateReceipt(authorizationReceipt, {
-      task_id: taskId,
-      task_digest: taskDigest,
-      repo_id: repoId,
-      capability: 'git.read.' + operation,
+      task_envelope: taskEnvelope,
+      task_payload: taskPayload,
+      expected_task_id: taskId,
+      expected_task_digest: taskDigest,
+      expected_capability_id: capability,
+      expected_audience: 'git-sovereign',
     });
+    const expectedScopes = taskEnvelope.constraints.scope;
     if (!claims || claims.signature_verified !== true ||
+        claims.hash_algorithm !== 'BLAKE3-512' ||
+        claims.signature_algorithm !== 'ML-DSA-87' ||
         claims.issuer !== 'gateone' || claims.decision !== 'ALLOW' ||
         claims.task_id !== taskId ||
         claims.task_digest !== taskDigest ||
-        claims.repo_id !== repoId ||
-        claims.capability !== 'git.read.' + operation ||
-        typeof claims.authorization_id !== 'string' ||
+        claims.capability !== capability ||
+        claims.identity_id !== taskEnvelope.actor ||
+        !Array.isArray(claims.scopes) ||
+        JSON.stringify([...claims.scopes].sort()) !== JSON.stringify([...expectedScopes].sort()) ||
+        typeof claims.authorization_id !== 'string' || !claims.authorization_id ||
         typeof claims.expires_at_utc !== 'string') {
       throw new GitSovereignOperationDenied('GATEONE_RECEIPT_BINDING_INVALID');
     }

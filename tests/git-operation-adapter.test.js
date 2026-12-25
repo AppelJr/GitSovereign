@@ -37,20 +37,56 @@ function makeScar() {
         signature: 'test-only-signature',
       };
     },
-    async verifyChain() {
-      return true;
-    },
+    async verifyChain() { return true; },
+  };
+}
+
+function makeTask(operation, repoId, args = {}) {
+  const taskId = `task-gitsov-${operation}`;
+  const taskDigest = 'b'.repeat(128);
+  const capability = `git.read.${operation}`;
+  const intent = capability;
+  const scope = 'repository/read';
+  const taskEnvelope = {
+    schema_version: 'sovereignty.genesis.task-envelope.v3',
+    hash_algorithm: 'BLAKE3-512',
+    signature_algorithm: 'ML-DSA-87',
+    envelope_id: taskId,
+    digest: taskDigest,
+    actor: 'owner:root',
+    intent,
+    target: repoId,
+    constraints: { scope: [scope], payload_digest: 'c'.repeat(128) },
+  };
+  const taskPayload = {
+    operation: intent,
+    target: repoId,
+    capability_id: capability,
+    scope,
+    input: args,
+  };
+  return {
+    task_id: taskId,
+    task_digest: taskDigest,
+    task_envelope: taskEnvelope,
+    task_payload: taskPayload,
   };
 }
 
 function makeAdapter(repo, overrides = {}) {
   const scar = overrides.scar || makeScar();
   const verifyGateReceipt = overrides.verifyGateReceipt || (async (_receipt, expected) => ({
-    ...expected,
     signature_verified: true,
+    hash_algorithm: 'BLAKE3-512',
+    signature_algorithm: 'ML-DSA-87',
     issuer: 'gateone',
     decision: 'ALLOW',
+    task_id: expected.expected_task_id,
+    task_digest: expected.expected_task_digest,
+    capability: expected.expected_capability_id,
     authorization_id: 'gate-auth-1',
+    identity_id: expected.task_envelope.actor,
+    scopes: expected.task_envelope.constraints.scope,
     expires_at_utc: new Date(Date.now() + 60_000).toISOString(),
   }));
   const verifyMachineKey = overrides.verifyMachineKey || (async () => ({
@@ -69,16 +105,10 @@ function makeAdapter(repo, overrides = {}) {
   };
 }
 
-const task = {
-  task_id: 'task-gitsov-1',
-  // Genesis currently emits a bare SHA-256 envelope digest; the adapter also
-  // accepts the explicit BLAKE3-512 DevAssist envelope profile.
-  task_digest: 'b'.repeat(64),
-};
-
 test('read-only status requires GateOne, machine-key metadata, and signed SCAR receipts', async (t) => {
   const repo = fixture(t);
   const { adapter, scar } = makeAdapter(repo);
+  const task = makeTask('status', 'repo:test');
   const result = await adapter.execute({
     task,
     authorizationReceipt: { signed: 'opaque-gate-receipt' },
@@ -88,26 +118,30 @@ test('read-only status requires GateOne, machine-key metadata, and signed SCAR r
   assert.equal(result.status, 'PASS');
   assert.equal(result.task_digest, task.task_digest);
   assert.match(result.output_digest, /^blake3-512:[0-9a-f]{128}$/);
-  assert.deepEqual(
-    scar.events.map((event) => event.kind),
-    ['GIT_OPERATION_REQUESTED', 'GIT_OPERATION_COMPLETED'],
-  );
+  assert.deepEqual(scar.events.map((event) => event.kind), [
+    'GIT_OPERATION_REQUESTED',
+    'GIT_OPERATION_COMPLETED',
+  ]);
 });
 
 test('GateOne task binding mismatch blocks before SCAR or Git execution', async (t) => {
   const repo = fixture(t);
   const scar = makeScar();
+  const task = makeTask('status', 'repo:test');
   const { adapter } = makeAdapter(repo, {
     scar,
-    verifyGateReceipt: async () => ({
+    verifyGateReceipt: async (_receipt, expected) => ({
       signature_verified: true,
+      hash_algorithm: 'BLAKE3-512',
+      signature_algorithm: 'ML-DSA-87',
       issuer: 'gateone',
       decision: 'ALLOW',
       task_id: 'different-task',
-      task_digest: task.task_digest,
-      repo_id: 'repo:test',
-      capability: 'git.read.status',
+      task_digest: expected.expected_task_digest,
+      capability: expected.expected_capability_id,
       authorization_id: 'auth-1',
+      identity_id: expected.task_envelope.actor,
+      scopes: expected.task_envelope.constraints.scope,
       expires_at_utc: new Date(Date.now() + 60_000).toISOString(),
     }),
   });
@@ -122,6 +156,7 @@ test('GateOne task binding mismatch blocks before SCAR or Git execution', async 
 test('human signing metadata cannot satisfy the machine-signing requirement', async (t) => {
   const repo = fixture(t);
   const scar = makeScar();
+  const task = makeTask('status', 'repo:test');
   const { adapter } = makeAdapter(repo, {
     scar,
     verifyMachineKey: async () => ({
@@ -139,13 +174,22 @@ test('human signing metadata cannot satisfy the machine-signing requirement', as
 
 test('expired GateOne receipt is rejected', async (t) => {
   const repo = fixture(t);
-  const { adapter, scar } = makeAdapter(repo, {
+  const scar = makeScar();
+  const task = makeTask('status', 'repo:test');
+  const { adapter } = makeAdapter(repo, {
+    scar,
     verifyGateReceipt: async (_receipt, expected) => ({
-      ...expected,
       signature_verified: true,
+      hash_algorithm: 'BLAKE3-512',
+      signature_algorithm: 'ML-DSA-87',
       issuer: 'gateone',
       decision: 'ALLOW',
+      task_id: expected.expected_task_id,
+      task_digest: expected.expected_task_digest,
+      capability: expected.expected_capability_id,
       authorization_id: 'expired-auth',
+      identity_id: expected.task_envelope.actor,
+      scopes: expected.task_envelope.constraints.scope,
       expires_at_utc: '2000-01-01T00:00:00Z',
     }),
   });
@@ -159,6 +203,7 @@ test('expired GateOne receipt is rejected', async (t) => {
 test('write and arbitrary operations are not exposed by the read-only adapter', async (t) => {
   const repo = fixture(t);
   const { adapter, scar } = makeAdapter(repo);
+  const task = makeTask('push', 'repo:test');
   await assert.rejects(
     adapter.execute({ task, authorizationReceipt: {}, repoId: 'repo:test', operation: 'push' }),
     (error) => error.code === 'OPERATION_NOT_ALLOWLISTED',
@@ -173,20 +218,40 @@ test('SCAR must be durable before the adapter can be constructed', (t) => {
   assert.throws(() => makeAdapter(repo, { scar }), /durable signed SCAR recorder/);
 });
 
-
-test('accepts Genesis bare BLAKE3-512 task envelope digests', async (t) => {
+test('accepts only raw lowercase BLAKE3-512 task digests', async (t) => {
   const repo = fixture(t);
   const { adapter } = makeAdapter(repo);
-  const blake3Task = {
-    task_id: 'task-gitsov-blake3',
-    task_digest: 'c'.repeat(128),
-  };
+  const task = makeTask('status', 'repo:test');
+  task.task_digest = 'c'.repeat(128);
+  task.task_envelope.digest = task.task_digest;
   const result = await adapter.execute({
-    task: blake3Task,
+    task,
     authorizationReceipt: { signed: 'opaque-gate-receipt' },
     repoId: 'repo:test',
     operation: 'status',
   });
   assert.equal(result.status, 'PASS');
-  assert.equal(result.task_digest, blake3Task.task_digest);
+  assert.equal(result.task_digest, task.task_digest);
+  const invalid = { ...task, task_digest: 'd'.repeat(64) };
+  await assert.rejects(
+    adapter.execute({ task: invalid, authorizationReceipt: {}, repoId: 'repo:test', operation: 'status' }),
+    (error) => error.code === 'TASK_DIGEST_INVALID',
+  );
+});
+
+test('rejects task payload input substitution before receipt verification', async (t) => {
+  const repo = fixture(t);
+  const task = makeTask('log', 'repo:test', { limit: 10 });
+  const scar = makeScar();
+  let verifierCalled = false;
+  const { adapter } = makeAdapter(repo, {
+    scar,
+    verifyGateReceipt: async () => { verifierCalled = true; return {}; },
+  });
+  await assert.rejects(
+    adapter.execute({ task, authorizationReceipt: {}, repoId: 'repo:test', operation: 'log', args: { limit: 20 } }),
+    (error) => error.code === 'GENESIS_TASK_BINDING_INVALID',
+  );
+  assert.equal(verifierCalled, false);
+  assert.equal(scar.events.length, 0);
 });
