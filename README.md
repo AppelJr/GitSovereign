@@ -85,6 +85,19 @@ The adapter records request and result evidence around each operation. Write, pu
 
 The GitSovereign BLAKE3 evidence ledger is an integrity hash chain only; it is not a signature, Merkle proof, remote anchor, or authorization authority. The new adapter has unit coverage, but production remains **BLOCKED** until the real GateOne verifier, machine-key metadata provider, signed SCAR recorder, and repository allowlist are bound by the runtime and verified end to end. Tests using injected test doubles do not establish production binding.
 
+## GateOne verifier configuration
+
+The adapter's default verifier invokes the existing GateOne `scripts/verify_authorization_receipt.py` CLI with a bounded subprocess, no shell, and the `git-sovereign` audience. It does not implement a second ML-DSA verifier.
+
+Trusted local provisioning must configure:
+- `GATEONE_REPO_ROOT` — absolute path to the existing GateOne checkout.
+- `GATEONE_MLDSA87_PUBLIC_KEY_B64` — owner-authorized receipt verification key.
+- `GATEONE_TRUST_DB_PATH` — persistent GateOne replay/trust database.
+- `OQS_INSTALL_PATH` — liboqs installation path.
+- Optional `GATEONE_RECEIPT_VERIFIER_PATH`, `GATEONE_PYTHON`, and `GATEONE_VERIFY_TIMEOUT_SECONDS`.
+
+These values are process configuration and are never accepted from an operation request. Missing trust configuration denies execution. The adapter still requires separately provisioned machine-key metadata, a durable signed SCAR recorder, and a repository allowlist.
+
 ## Branches
 
 | Branch | Purpose |
