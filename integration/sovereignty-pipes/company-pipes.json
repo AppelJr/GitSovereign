@@ -259,7 +259,7 @@
   "federation": {
     "id": "Parallel-12",
     "repository_count": 12,
-    "pin_semantics": "baseline_commit pins the inspected main baseline; working_commit pins the named integration branch snapshot at this manifest revision. Neither implies merge, deployment, or activation approval."
+    "pin_semantics": "baseline_commit pins the inspected main baseline; working_commit pins the implementation snapshot captured for each named integration branch. The manifest may advance independently. Neither pin implies merge, deployment, or activation approval."
   },
   "supporting_repositories": [
     {
