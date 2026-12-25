@@ -4,7 +4,7 @@
   "invariants": {
     "provider_isolation": "one adapter, credential scope, memory namespace, and evidence stream per company lane",
     "devassist420": "DevAssist420 is the coordinator and execution broker only; it cannot authorize. Every side-effecting adapter rechecks the task-bound GateOne receipt immediately before execution.",
-    "authority": "Human Owner is the root decision authority. GateOne alone issues the final task-bound authorization decision and signed authorization receipt. Sovereignty-AI-Gate consumes and enforces that receipt but cannot mint or widen it. Risk Engine returns risk assessment evidence and cannot grant execution.",
+    "authority": "GateOne is the sole final authorization issuer; Sovereignty-AI-Gate is downstream enforcement and cannot mint authority",
     "council": "evaluation only; never authorization",
     "honeypot": "isolated deception sensor; no production credentials or trusted data",
     "watchdog": "independent read-only health/integrity monitor",
@@ -102,7 +102,11 @@
     },
     "authorization": {
       "component": "GateOne",
-      "role": "sole_final_task_bound_authorization_decision_and_signed_receipt_issuer"
+      "role": "sole_task_bound_final_authorization",
+      "components": [
+        "GateOne"
+      ],
+      "downstream_enforcement_component": "Sovereignty-AI-Gate"
     },
     "execution": {
       "component": "DevAssist420_and_registered_platform_adapters",
