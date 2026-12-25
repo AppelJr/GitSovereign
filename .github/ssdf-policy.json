@@ -26,7 +26,7 @@
   "evidence": {
     "format": "SCAR-compatible JSON event",
     "durability": "CI log until an independently verified SCAR persistence adapter is connected",
-    "credentials_allowed": true
+    "credentials_allowed": false
   },
   "required_control_artifacts": [
     "compliance/ssdf-operating-controls-v1.0.md",

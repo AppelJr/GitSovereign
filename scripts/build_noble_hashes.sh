@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-set -Eeuo pipefail
+set -Ee -u
 
 ROOT="$(git rev-parse --show-toplevel)"
 EXPECTED_NOBLE_HASHES_COMMIT="c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 SUBMODULE_DIR="$ROOT/vendor/noble-hashes"
 
 git -C "$ROOT" submodule update --init --recursive
+git -C "$ROOT" submodule foreach --recursive 'git switch -C "ci-${GITHUB_RUN_ID:-local}"'
 
 actual_commit="$(git -C "$SUBMODULE_DIR" rev-parse HEAD)"
 if [[ "$actual_commit" != "$EXPECTED_NOBLE_HASHES_COMMIT" ]]; then

@@ -45,7 +45,7 @@ tasks:
     evidence: [".github/ssdf-policy.json"]
   - task: PO.3.2
     classification: UNPROVEN
-    rationale: "Guard scripts (check_no_secrets.sh, check_no_rng_in_policy.sh) exist but are not wired into CI workflows."
+    rationale: "Guard scripts exist and are wired into CI workflows, including fail-closed regression and enforcement steps. Task remains UNPROVEN until exact-commit execution evidence is recorded and independently verified."
     evidence: ["scripts/check_no_secrets.sh", "scripts/check_no_rng_in_policy.sh"]
   - task: PO.3.3
     classification: UNPROVEN
@@ -88,8 +88,8 @@ tasks:
 
   # PW — Produce Well-Secured Software
   - task: PW.1.1
-    classification: BLOCKED
-    rationale: "No threat model, attack-surface map, or risk-modeling artifact exists."
+    classification: UNPROVEN
+    rationale: "Threat model and attack-surface analysis now exist in-repository; independent qualified review and owner acceptance remain unverified."
     evidence: []
   - task: PW.1.2
     classification: UNPROVEN
@@ -193,8 +193,8 @@ tasks:
 summary:
   PASS: 0
   FAIL: 0
-  BLOCKED: 8
+  BLOCKED: 7
   NOT_RUN: 16
   STALE: 0
-  UNPROVEN: 18
+  UNPROVEN: 19
   total: 42

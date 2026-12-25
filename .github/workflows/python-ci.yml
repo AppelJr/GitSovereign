@@ -2,7 +2,7 @@ name: Python CI
 
 on:
   push:
-    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, codex/ssdf-evidence-integrity-remediation]
+    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, codex/ssdf-evidence-integrity-remediation, "maintenance/**"]
   pull_request:
     branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, codex/ssdf-evidence-integrity-remediation]
   workflow_dispatch:
@@ -23,9 +23,10 @@ jobs:
       - name: Checkout exact commit (native git, no external action)
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
@@ -35,17 +36,19 @@ jobs:
           git rev-parse --short HEAD
 
       - name: System Python
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           python3 --version
           python3 -m pip install --upgrade pip
           python3 -m pip install cryptography
 
       - name: Syntax and presence gate
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           if [ -d scripts ]; then
             python3 -m compileall -q scripts
           fi
@@ -56,3 +59,19 @@ jobs:
           test -f README.md
           test -f docs/PARALLEL12_ADAPTER_CONTRACT.md
           echo "PYTHON_CI_GATE=PASS"
+
+      - name: Always emit build log tail and job result
+        if: always()
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -u
+          printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
+          printf 'GITSOEVEREIGN_COMMIT=%s\n' "${GITHUB_SHA:-unknown}"
+          printf 'GITSOEVEREIGN_JOB_STATUS=%s\n' "${{ job.status }}"
+          if [[ -f "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log" ]]; then
+            printf 'GITSOEVEREIGN_LOG_TAIL_BEGIN\n'
+            tail -n 120 "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log"
+            printf 'GITSOEVEREIGN_LOG_TAIL_END\n'
+          else
+            printf 'GITSOEVEREIGN_LOG_FILE=NOT_CREATED\n'
+          fi

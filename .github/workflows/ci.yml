@@ -31,6 +31,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           # Authorization is scoped to the fetch invocation via git -c; no persistent header is configured.
           git submodule update --init vendor/noble-hashes
+          git submodule foreach --recursive 'git switch -C "ci-${GITHUB_RUN_ID:-local}"'
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
 
       - name: Build pinned noble-hashes BLAKE3 module

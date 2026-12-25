@@ -2,9 +2,9 @@ name: SSDF Enforcement
 
 on:
   pull_request:
-    branches: ["main/**"]
+    branches: ["main", "main/**"]
   push:
-    branches: ["main/**"]
+    branches: ["main", "main/**", "agent/**", "fix/**", "maintenance/**"]
   workflow_dispatch:
 
 permissions:
@@ -23,34 +23,39 @@ jobs:
       - name: Native Git checkout of exact full SHA
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           [[ "${GITHUB_SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "INVALID_FULL_SHA" >&2; exit 1; }
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
-          git checkout --detach FETCH_HEAD
+          git checkout -B "ci-${GITHUB_RUN_ID:-local}" FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           # Authorization is scoped to the fetch invocation via git -c; no persistent header is configured.
           git submodule update --init --recursive
+          git submodule foreach --recursive 'git switch -C "ci-${GITHUB_RUN_ID:-local}"'
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
           echo "CHECKOUT_MODE=native-git"
           echo "FULL_SHA=${GITHUB_SHA}"
           echo "NOBLE_HASHES_SUBMODULE=PINNED"
 
       - name: Build pinned noble-hashes BLAKE3 module
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           bash scripts/build_noble_hashes.sh
 
       - name: Initialize and verify pinned BLAKE3 source
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           git submodule update --init vendor/noble-hashes
+          git submodule foreach --recursive 'git switch -C "ci-${GITHUB_RUN_ID:-local}"'
           expected="c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
           actual="$(git -C vendor/noble-hashes rev-parse HEAD)"
           test "${actual}" = "${expected}" || {
@@ -62,36 +67,41 @@ jobs:
           echo "BLAKE3_SOURCE_SUBMODULE=${actual}"
 
       - name: Build pinned BLAKE3 dependency from verified source
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           npm ci --prefix vendor/noble-hashes --ignore-scripts --no-audit --no-fund
           npm run build --prefix vendor/noble-hashes
           test -f vendor/noble-hashes/blake3.js
           node --check vendor/noble-hashes/blake3.js
 
       - name: Test secret scanner fail-closed behavior
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           bash tests/test_check_no_secrets.sh
 
       - name: Test policy RNG scanner fail-closed behavior
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           bash tests/test_check_no_rng_in_policy.sh
       - name: Enforce repository secret and policy-RNG guards
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           bash scripts/check_no_secrets.sh
           bash scripts/check_no_rng_in_policy.sh
 
       - name: Validate SSDF controls and guard wiring
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           python3 - <<'PY'
           from pathlib import Path
           import sys
@@ -142,23 +152,40 @@ jobs:
           PY
 
       - name: Run SSDF watchdog unit tests
-        if: always()
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           python3 -m unittest discover -s tests -p "test_*.py"
 
       - name: Run SSDF watchdog
-        if: always()
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           python3 scripts/ssdf_watchdog.py
 
       - name: Run evidence ledger checks
         if: always()
-        shell: bash
+        shell: bash --noprofile --norc -e {0}
         run: |
-          set -Eeuo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Ee -u
           node --check backend/evidence/ledger.js
           node --test tests/evidence-ledger.test.js
+
+      - name: Always emit build log tail and job result
+        if: always()
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -u
+          printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
+          printf 'GITSOEVEREIGN_COMMIT=%s\n' "${GITHUB_SHA:-unknown}"
+          printf 'GITSOEVEREIGN_JOB_STATUS=%s\n' "${{ job.status }}"
+          if [[ -f "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log" ]]; then
+            printf 'GITSOEVEREIGN_LOG_TAIL_BEGIN\n'
+            tail -n 120 "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log"
+            printf 'GITSOEVEREIGN_LOG_TAIL_END\n'
+          else
+            printf 'GITSOEVEREIGN_LOG_FILE=NOT_CREATED\n'
+          fi
