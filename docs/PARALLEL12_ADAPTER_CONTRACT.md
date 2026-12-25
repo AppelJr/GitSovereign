@@ -18,7 +18,7 @@ authorization authority and must not be invoked directly by the model router.
 
 ## Default deny
 
-- Read-only inspection is the intended first capability; it is not currently exposed by a live adapter.
+- Read-only inspection is the only implemented operation set; it is still blocked until the runtime's GateOne verifier, machine-key provider, and signed SCAR sink are provisioned and independently verified.
 - Branch creation requires an explicit repository-scoped capability.
 - File writes require path allowlists and explicit approval.
 - Push, merge, deletion, deployment, force update, and protected-branch
@@ -31,13 +31,14 @@ authorization authority and must not be invoked directly by the model router.
 
 The repository contains a BLAKE3-512 append-only evidence ledger in `backend/evidence/ledger.js`. On main commit `3b9dfe66bf21e8c3d8ecf009c6fc7042ec66ba90`, CI run #54 executed 12 ledger tests successfully. The ledger is an integrity hash chain, not a signature, Merkle proof, remote anchor, or authorization system.
 
-The Git operation adapter API and GateOne receipt verifier are **NOT_IMPLEMENTED**. Read-only inspection is the intended first capability, but no live status/log/diff/show endpoint exists. This contract must not be treated as executable or used to route repository operations until a task-bound GateOne receipt verifier, repository identity binding, operation allowlists, and independent end-to-end tests exist.
+The Git operation adapter and a concrete GateOne CLI receipt-verifier binding are implemented on the integration branch. The adapter accepts only Genesis v3 raw 128-character lowercase BLAKE3-512 task digests, checks exact task-payload input binding, and requires GateOne BLAKE3-512 + ML-DSA-87 claims for audience `git-sovereign`. Production remains BLOCKED until the owner-provisioned GateOne trust configuration, machine-key provider, durable signed SCAR recorder, and independent end-to-end tests are bound in the serving runtime.
 
 
 ## GateOne receipt profile
 
-Git-Sovereign must accept only a GateOne-issued `sovereignty.gate.authorization.v1` receipt with:
+Git-Sovereign must accept only a GateOne-issued receipt bound to Genesis `sovereignty.genesis.task-envelope.v3` with:
 
+- Raw 128-character lowercase BLAKE3-512 task digest; no SHA-256 or prefixed task-digest aliases.
 - BLAKE3-512 digest over the canonical unsigned receipt.
 - ML-DSA-87 signature over the 64-byte digest.
 - Issuer `gateone`, audience `git-sovereign`, task ID, authorization ID, actor ID, capability ID, explicit scopes, policy hash, issue time, and expiry.
