@@ -241,7 +241,7 @@ test('accepts only raw lowercase BLAKE3-512 task digests', async (t) => {
 
 test('rejects task payload input substitution before receipt verification', async (t) => {
   const repo = fixture(t);
-  const task = makeTask('status', 'repo:test', { limit: 10 });
+  const task = makeTask('log', 'repo:test', { limit: 10 });
   const scar = makeScar();
   let verifierCalled = false;
   const { adapter } = makeAdapter(repo, {
@@ -249,7 +249,7 @@ test('rejects task payload input substitution before receipt verification', asyn
     verifyGateReceipt: async () => { verifierCalled = true; return {}; },
   });
   await assert.rejects(
-    adapter.execute({ task, authorizationReceipt: {}, repoId: 'repo:test', operation: 'status', args: { limit: 20 } }),
+    adapter.execute({ task, authorizationReceipt: {}, repoId: 'repo:test', operation: 'log', args: { limit: 20 } }),
     (error) => error.code === 'GENESIS_TASK_BINDING_INVALID',
   );
   assert.equal(verifierCalled, false);
