@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, "fix/**", "maintenance/**"]
+    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, "fix/**", "scar/**", "feat/**"]
   pull_request:
     branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420]
   workflow_dispatch:
@@ -21,7 +21,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash --noprofile --norc -e {0}
         run: |
-          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           [[ "${GITHUB_SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "INVALID_FULL_SHA" >&2; exit 1; }
           git init .
@@ -30,9 +29,7 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout -B "ci-${GITHUB_RUN_ID:-local}" FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
-          if git config --get-all http.extraheader >/dev/null 2>&1; then
-            git config --unset-all http.extraheader
-          fi
+          # Authorization is scoped to the fetch invocation via git -c; no persistent header is configured.
           git submodule update --init vendor/noble-hashes
           git submodule foreach --recursive 'git switch -C "ci-${GITHUB_RUN_ID:-local}"'
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
@@ -40,29 +37,72 @@ jobs:
       - name: Build pinned noble-hashes BLAKE3 module
         shell: bash --noprofile --norc -e {0}
         run: |
-          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           bash scripts/build_noble_hashes.sh
+
+      - name: Compile and verify the Sovereign DMA descriptor ABI
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          cc --version
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -I hardware/include -fsyntax-only hardware/tests/descriptor_layout.c
+          echo "DMA_DESCRIPTOR_ABI_COMPILE=PASS"
+
+      - name: Verify incident SCAR ledger hash chain
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const { canonicalHash } = require('./backend/evidence/ledger.js');
+          const file = 'backend/evidence/evidence.log.blake3-512.jsonl';
+          const lines = fs.readFileSync(file, 'utf8').trimEnd().split('\n');
+          let previous = null;
+          let valid = true;
+          for (let index = 0; index < lines.length; index += 1) {
+            const event = JSON.parse(lines[index]);
+            const { event_hash: supplied, ...body } = event;
+            const calculated = canonicalHash(body);
+            const sequenceOk = event.sequence === index + 1;
+            const previousOk = event.previous_hash === previous;
+            const hashOk = supplied === calculated;
+            console.log(JSON.stringify({
+              sequence: event.sequence,
+              supplied_hash: supplied,
+              calculated_hash: calculated,
+              sequence_ok: sequenceOk,
+              previous_hash_ok: previousOk,
+              event_hash_ok: hashOk
+            }));
+            if (!sequenceOk || !previousOk || !hashOk) valid = false;
+            previous = supplied;
+          }
+          if (!valid) process.exit(1);
+          console.log('SCAR_LEDGER_VERIFY=PASS');
+          NODE
 
       - name: Test secret scanner fail-closed behavior
         shell: bash --noprofile --norc -e {0}
         run: |
-          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           bash tests/test_check_no_secrets.sh
 
       - name: Enforce repository secret and policy-RNG guards
         shell: bash --noprofile --norc -e {0}
         run: |
-          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           bash scripts/check_no_secrets.sh
           bash scripts/check_no_rng_in_policy.sh
 
+      - name: Test policy-RNG scanner outcomes
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          bash tests/test_check_no_rng_in_policy.sh
+
       - name: Verify Python
         shell: bash --noprofile --norc -e {0}
         run: |
-          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           python3 --version
           python3 -m pip install --upgrade pip
@@ -70,33 +110,18 @@ jobs:
       - name: Verify OpenAI provider lane contract
         shell: bash --noprofile --norc -e {0}
         run: |
-          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           node --version
           node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 20 || (major === 20 && minor < 19)) process.exit(1)'
           node --check integration/sovereignty-pipes/providers/openai/adapter.js
           node --test tests/openai-provider-lane.test.js
 
-      - name: Verify BLAKE3-512 evidence ledger
+      - name: Verify BLAKE3-512 evidence ledger and governed Git adapter
         shell: bash --noprofile --norc -e {0}
         run: |
-          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Ee -u
           node --check backend/evidence/ledger.js
-          node --test tests/evidence-ledger.test.js
-
-      - name: Always emit build log tail and job result
-        if: always()
-        shell: bash --noprofile --norc -e {0}
-        run: |
-          set -u
-          printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
-          printf 'GITSOEVEREIGN_COMMIT=%s\n' "${GITHUB_SHA:-unknown}"
-          printf 'GITSOEVEREIGN_JOB_STATUS=%s\n' "${{ job.status }}"
-          if [[ -f "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log" ]]; then
-            printf 'GITSOEVEREIGN_LOG_TAIL_BEGIN\n'
-            tail -n 120 "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log"
-            printf 'GITSOEVEREIGN_LOG_TAIL_END\n'
-          else
-            printf 'GITSOEVEREIGN_LOG_FILE=NOT_CREATED\n'
-          fi
+          node --check backend/git-operation-adapter.js
+          node --check backend/evidence/strict-json.js
+          node --check backend/dma/descriptor-gate.js
+          node --test tests/evidence-ledger.test.js tests/evidence-ledger-recovery.test.js tests/strict-json.test.js tests/dma-descriptor-gate.test.js tests/git-operation-adapter.test.js
