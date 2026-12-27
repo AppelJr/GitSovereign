@@ -1,11 +1,11 @@
 [![Quart App CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/Quart.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/Quart.yml) [![Python CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/python-ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/python-ci.yml) [![CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/ci.yml) [![Repository Watchdog](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/repository-watchdog.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/repository-watchdog.yml)
 # Git-Sovereign
 
-Target governed repository-operation adapter for the Parallel-12 sovereign stack. The existing Node adapter exposes only read-only Git status, log, and branch-list operations. A live serving endpoint and production trust binding remain unverified.
+Target governed repository-operation adapter for the Parallel-12 stack. The Node adapter implements read-only Git status, log, and branch-list operations. Execution requires the configured GateOne receipt verifier, machine-key metadata, durable signed SCAR recorder, and repository allowlist.
 
 Git-Sovereign is **not** an authorization authority. It never decides who may act. It executes narrow, pre-authorized Git operations and returns structured evidence. All authority flows through the chain above it. All proof flows through the chain below it.
 
-## Target Stack (Integration Contract — Not a Live Call Path)
+## Architecture
 
 ```
 Genesis ──────── emits immutable TaskEnvelopes
@@ -25,7 +25,7 @@ SCAR ─────────── records request, decision, repository ide
                    result, and evidence references
 ```
 
-## Required Call Path (Integration In Progress)
+## Execution Path
 
 1. **Genesis** supplies an immutable task envelope and target repository identity.
 2. **Risk Engine** may validate task risk and owner-approval evidence; it cannot grant authority or dispatch.
@@ -56,7 +56,7 @@ Git-Sovereign/
 │   └── CRYPTO_PROFILE.md              ← BLAKE3-512 ledger profile
 │   └── FIX_DEVICE_ID_FORMAT.md
 ├── integration/
-│   └── sovereignty-pipes/             ← ten-pipe shared integration contract
+│   └── sovereignty-pipes/             ← synchronized Parallel-12 registry
 │       ├── README.md
 │       └── company-pipes.json
 ├── provenance/
@@ -70,7 +70,7 @@ Git-Sovereign/
 └── GitSovereign-updated.zip
 ```
 
-## Implementation Status
+## Runtime Status
 
 **READ-ONLY ADAPTER IMPLEMENTED — PRODUCTION BINDING NOT YET VERIFIED.**
 
