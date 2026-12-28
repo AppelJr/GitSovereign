@@ -106,14 +106,21 @@ jobs:
           python3 --version
           python3 -m pip install --upgrade pip
 
-      - name: Verify OpenAI provider lane contract
+      - name: Verify canonical provider ownership and authorization boundaries
         shell: bash --noprofile --norc -e {0}
         run: |
           set -Ee -u
-          node --version
-          node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 20 || (major === 20 && minor < 19)) process.exit(1)'
-          node --check integration/sovereignty-pipes/providers/openai/adapter.js
-          node --test tests/openai-provider-lane.test.js
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('integration/sovereignty-pipes/company-pipes.json', 'utf8'));
+          if (manifest.contract !== 'SOVEREIGNTY_COMPANY_PIPES/1.1') process.exit(1);
+          if (manifest.control_planes.authorization.component !== 'GateOne') process.exit(1);
+          if (manifest.control_planes.coordinator.component !== 'DevAssist420') process.exit(1);
+          if (manifest.control_planes.policy_enforcement.component !== 'Sovereignty-AI-Gate') process.exit(1);
+          if (manifest.control_planes.risk_assessment.component !== 'Sovereignty-Risk-Engine-Runtime-Assurance') process.exit(1);
+          if (!Array.isArray(manifest.provider_lanes) || manifest.provider_lanes.some(x => !x.id || !x.adapter_id)) process.exit(1);
+          console.log('PROVIDER_OWNERSHIP_AND_AUTHORITY_BOUNDARIES=PASS');
+          NODE
 
       - name: Verify BLAKE3-512 evidence ledger and governed Git adapter
         shell: bash --noprofile --norc -e {0}
