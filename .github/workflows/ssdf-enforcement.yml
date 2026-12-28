@@ -141,6 +141,10 @@ jobs:
           print("SSDF_CONTROL_RESULT=PASS")
           PY
 
+      - name: Install BLAKE3 runtime dependency
+        shell: bash
+        run: python3 -m pip install --disable-pip-version-check "blake3>=1.0"
+
       - name: Run SSDF watchdog unit tests
         if: always()
         shell: bash
