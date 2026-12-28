@@ -6,7 +6,10 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="${GITSOVEREIGN_ROOT:-$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)}"
 cd "$ROOT_DIR"
 
-DIRS=(governance backend/evidence .github integration/sovereignty-pipes/providers)
+# The registry and adapter contract live at integration/sovereignty-pipes/.
+# There is intentionally no providers/ subtree in this repository: provider
+# drivers are owned by GateOne and are not duplicated here.
+DIRS=(governance backend/evidence .github integration/sovereignty-pipes)
 for dir in "${DIRS[@]}"; do
   if [[ ! -d "$dir" ]]; then
     printf 'status=NOT_RUN\n'
