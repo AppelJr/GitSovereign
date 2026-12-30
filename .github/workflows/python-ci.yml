@@ -25,6 +25,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Eeuo pipefail
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
@@ -37,6 +38,7 @@ jobs:
       - name: System Python
         shell: bash
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Eeuo pipefail
           python3 --version
           python3 -m pip install --upgrade pip
@@ -45,6 +47,7 @@ jobs:
       - name: Syntax and presence gate
         shell: bash
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Eeuo pipefail
           if [ -d scripts ]; then
             python3 -m compileall -q scripts
@@ -56,3 +59,19 @@ jobs:
           test -f README.md
           test -f docs/PARALLEL12_ADAPTER_CONTRACT.md
           echo "PYTHON_CI_GATE=PASS"
+
+      - name: Always emit build log tail and job result
+        if: always()
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -u
+          printf 'GITSOEVEREIGN_RUN_ID=%s\\n' "${GITHUB_RUN_ID:-unknown}"
+          printf 'GITSOEVEREIGN_COMMIT=%s\\n' "${GITHUB_SHA:-unknown}"
+          printf 'GITSOEVEREIGN_JOB_STATUS=%s\\n' "${{ job.status }}"
+          if [[ -f "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log" ]]; then
+            printf 'GITSOEVEREIGN_LOG_TAIL_BEGIN\\n'
+            tail -n 120 "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log"
+            printf 'GITSOEVEREIGN_LOG_TAIL_END\\n'
+          else
+            printf 'GITSOEVEREIGN_LOG_FILE=NOT_CREATED\\n'
+          fi

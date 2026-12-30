@@ -23,6 +23,7 @@ jobs:
       - name: Watchdog startup — visible
         shell: bash
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Eeuo pipefail
           FULL_SHA="${{ github.sha }}"
           printf 'WATCHDOG_STATUS=STARTED\n'
@@ -42,6 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Eeuo pipefail
           git init .
           git remote add origin "https://github.com/${{ github.repository }}.git"
@@ -55,6 +57,7 @@ jobs:
       - name: Verify required workflow inventory and SHA-256
         shell: bash
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Eeuo pipefail
           required_workflows=(
             ci.yml
@@ -76,6 +79,7 @@ jobs:
       - name: Verify local runner contracts
         shell: bash
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Eeuo pipefail
           for workflow in ci.yml ci-sovereign.yml python-ci.yml  repository-watchdog.yml ssdf-enforcement.yml; do
             if grep -Eq 'runs-on:' ".github/workflows/${workflow}"; then
@@ -90,9 +94,26 @@ jobs:
       - name: Final watchdog result — visible
         shell: bash
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
           set -Eeuo pipefail
           printf 'WATCHDOG_STATUS=WORKFLOW_CONTRACTS_PASS\n'
           printf 'FULL_SHA=%s\n' "${{ github.sha }}"
           printf '\n'
           printf '\n'
           printf 'WATCHDOG_RESULT=REQUIRED_WORKFLOW_INVENTORY_AND_RUNNER_DECLARATIONS_VERIFIED\n'
+
+      - name: Always emit build log tail and job result
+        if: always()
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -u
+          printf 'GITSOEVEREIGN_RUN_ID=%s\\n' "${GITHUB_RUN_ID:-unknown}"
+          printf 'GITSOEVEREIGN_COMMIT=%s\\n' "${GITHUB_SHA:-unknown}"
+          printf 'GITSOEVEREIGN_JOB_STATUS=%s\\n' "${{ job.status }}"
+          if [[ -f "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log" ]]; then
+            printf 'GITSOEVEREIGN_LOG_TAIL_BEGIN\\n'
+            tail -n 120 "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log"
+            printf 'GITSOEVEREIGN_LOG_TAIL_END\\n'
+          else
+            printf 'GITSOEVEREIGN_LOG_FILE=NOT_CREATED\\n'
+          fi
