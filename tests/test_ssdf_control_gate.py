@@ -7,7 +7,10 @@ from scripts.ssdf_control_gate import evaluate
 
 
 class SSDFControlGateTests(unittest.TestCase):
-    def make_repo(self, *, wire_all=True, contents_permission="read", unsafe_path=False):
+    def make_repo(
+        self, *, wire_all=True, contents_permission="read",
+        unsafe_path=False, main_trigger=True
+    ):
         temp = tempfile.TemporaryDirectory()
         root = Path(temp.name)
         (root / ".github" / "workflows").mkdir(parents=True)
@@ -22,8 +25,14 @@ class SSDFControlGateTests(unittest.TestCase):
         invocations = "          bash scripts/guard_a.sh\n"
         if wire_all:
             invocations += "          bash scripts/guard_b.sh\n"
+        branches = '["main"]' if main_trigger else '["main/**"]'
         workflow = (
             "name: CI\n"
+            "on:\n"
+            "  pull_request:\n"
+            f"    branches: {branches}\n"
+            "  push:\n"
+            f"    branches: {branches}\n"
             "permissions:\n"
             f"  contents: {contents_permission}\n"
             "jobs:\n"
@@ -33,11 +42,17 @@ class SSDFControlGateTests(unittest.TestCase):
             "        run: |\n"
             + invocations
         )
-        (root / ".github" / "workflows" / "ci.yml").write_text(workflow, encoding="utf-8")
+        for name in ("ci.yml", "ssdf-enforcement.yml"):
+            (root / ".github" / "workflows" / name).write_text(workflow, encoding="utf-8")
         policy = {
-            "required_control_artifacts": ["../outside.md" if unsafe_path else "compliance/controls.md"],
+            "required_control_artifacts": [
+                "../outside.md" if unsafe_path else "compliance/controls.md"
+            ],
             "required_guard_scripts": ["scripts/guard_a.sh", "scripts/guard_b.sh"],
-            "guard_workflows": [".github/workflows/ci.yml"],
+            "guard_workflows": [
+                ".github/workflows/ci.yml",
+                ".github/workflows/ssdf-enforcement.yml",
+            ],
         }
         (root / ".github" / "ssdf-policy.json").write_text(json.dumps(policy), encoding="utf-8")
         return temp, root
@@ -75,6 +90,18 @@ class SSDFControlGateTests(unittest.TestCase):
             event, code = evaluate(root)
             self.assertEqual(code, 1)
             self.assertTrue(any(item.startswith("WORKFLOW_CONTENTS_NOT_READ_ONLY:") for item in event["failures"]))
+        finally:
+            temp.cleanup()
+
+    def test_rejects_ssdf_workflow_that_omits_main_branch_trigger(self):
+        temp, root = self.make_repo(main_trigger=False)
+        try:
+            event, code = evaluate(root)
+            self.assertEqual(code, 1)
+            self.assertTrue(any(
+                item.startswith("WORKFLOW_MAIN_BRANCH_TRIGGER_MISSING:")
+                for item in event["failures"]
+            ))
         finally:
             temp.cleanup()
 
