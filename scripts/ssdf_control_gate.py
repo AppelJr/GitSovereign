@@ -81,6 +81,31 @@ def evaluate(root: Path | str | None = None) -> tuple[dict, int]:
             continue
         content = path.read_text(encoding="utf-8")
         workflows[relative] = content
+        if relative == ".github/workflows/ssdf-enforcement.yml":
+            for event in ("pull_request", "push"):
+                event_match = re.search(
+                    rf"(?ms)^  {event}:\s*\n(?P<body>(?:^    .*\n)+)", content
+                )
+                branches_match = (
+                    re.search(r"(?m)^\s*branches:\s*\[(.*?)\]\s*$", event_match.group("body"))
+                    if event_match else None
+                )
+                main_branch_present = bool(
+                    branches_match
+                    and re.search(
+                        r"""(?:^|,)\s*["']?main["']?\s*(?:,|$)""",
+                        branches_match.group(1),
+                    )
+                )
+                if not main_branch_present:
+                    failures.append(f"WORKFLOW_MAIN_BRANCH_TRIGGER_MISSING:{relative}:{event}")
+                else:
+                    checks.append({
+                        "check": "workflow_main_branch_trigger",
+                        "path": relative,
+                        "event": event,
+                        "status": "PASS",
+                    })
         if not re.search(r"(?m)^permissions:\s*\n(?:[ \t]+[A-Za-z0-9_-]+:\s*[^\n]+\n?)+", content):
             failures.append(f"WORKFLOW_PERMISSIONS_UNDECLARED:{relative}")
         elif not re.search(r"(?m)^  contents:\s*read\s*$", content):

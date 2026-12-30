@@ -105,6 +105,7 @@ jobs:
           set -Ee -u
           python3 --version
           python3 -m pip install --upgrade pip
+          python3 -m pip install --disable-pip-version-check "blake3>=1.0"
 
       - name: Verify OpenAI provider lane contract
         shell: bash --noprofile --norc -e {0}
