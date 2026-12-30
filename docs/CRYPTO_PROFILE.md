@@ -31,4 +31,4 @@ A passing ledger verification proves the local canonical hash chain is internall
 - hardware-backed anti-rollback protection;
 - GateOne authorization for repository operations.
 
-Git-Sovereign remains an execution adapter, never an authority. The Git operation adapter is still BLOCKED until the task-bound GateOne receipt verifier and operation-specific capabilities are implemented and tested.
+Genesis v3 task digests are raw 128-character lowercase BLAKE3-512 hex; SHA-256 task digests and prefixed aliases are rejected. GateOne authorization receipts are verified through the existing GateOne CLI using BLAKE3-512 + ML-DSA-87 and the `git-sovereign` audience. Git-Sovereign remains an execution adapter, never an authority. Production remains BLOCKED until the owner-provisioned GateOne trust configuration, machine-key provider, durable signed SCAR recorder, and independent end-to-end binding are verified.

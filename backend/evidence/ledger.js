@@ -7,6 +7,7 @@
 const { blake3 } = require('../../vendor/noble-hashes/blake3.js');
 const fs = require('node:fs');
 const path = require('node:path');
+const { parseStrictJSON } = require('./strict-json');
 
 const GENESIS_HASH = null;
 const MAX_EVENT_BYTES = 64 * 1024;
@@ -51,6 +52,16 @@ function canonicalHash(value) {
   return `blake3-512:${Buffer.from(digest).toString('hex')}`;
 }
 
+function writeAll(fd, data) {
+  const bytes = Buffer.isBuffer(data) ? data : Buffer.from(data, 'utf8');
+  let offset = 0;
+  while (offset < bytes.length) {
+    const written = fs.writeSync(fd, bytes, offset, bytes.length - offset, null);
+    if (!Number.isInteger(written) || written <= 0) throw new Error('Evidence write made no forward progress');
+    offset += written;
+  }
+}
+
 function safeOpenLedger(filePath) {
   const flags = fs.constants.O_RDWR | fs.constants.O_CREAT | fs.constants.O_APPEND | (fs.constants.O_NOFOLLOW || 0);
   const fd = fs.openSync(filePath, flags, 0o600);
@@ -79,12 +90,14 @@ class EvidenceLedger {
   _readAll() {
     const fd = safeOpenLedger(this.filePath);
     try {
-      const raw = fs.readFileSync(fd, 'utf8');
-      if (!raw) return [];
+      const rawBytes = fs.readFileSync(fd);
+      if (!rawBytes.length) return [];
+      const raw = new TextDecoder('utf-8', { fatal: true }).decode(rawBytes);
       if (!raw.endsWith('\n')) throw new Error('Evidence ledger has an incomplete trailing record');
       return raw.slice(0, -1).split('\n').map((line, index) => {
         try {
-          const event = JSON.parse(line);
+          if (Buffer.byteLength(line, 'utf8') > MAX_EVENT_BYTES) throw new Error('record exceeds maximum size');
+          const event = parseStrictJSON(line);
           if (!event || typeof event !== 'object' || Array.isArray(event)) throw new Error('record must be an object');
           return event;
         } catch (error) {
@@ -94,6 +107,21 @@ class EvidenceLedger {
     } finally {
       fs.closeSync(fd);
     }
+  }
+
+  quarantineIncompleteTail() {
+    const bytes = fs.readFileSync(this.filePath);
+    if (!bytes.length || bytes[bytes.length - 1] === 0x0a) return { quarantined: false, reason: 'NO_INCOMPLETE_TAIL' };
+    const lastNewline = bytes.lastIndexOf(0x0a);
+    const tail = bytes.subarray(lastNewline + 1);
+    const dir = path.join(path.dirname(this.filePath), 'quarantine');
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const target = path.join(dir, `ledger-tail-${process.pid}-${Date.now()}.bin`);
+    const qfd = fs.openSync(target, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW || 0), 0o600);
+    try { writeAll(qfd, tail); fs.fsyncSync(qfd); } finally { fs.closeSync(qfd); }
+    const dfd = fs.openSync(dir, fs.constants.O_RDONLY);
+    try { fs.fsyncSync(dfd); } finally { fs.closeSync(dfd); }
+    return { quarantined: true, reference: target, bytes_preserved: tail.length, original_preserved: true };
   }
 
   verifyDetailed() {
@@ -150,7 +178,7 @@ class EvidenceLedger {
       throw error;
     }
     try {
-      fs.writeSync(lockFd, `${process.pid}\n`);
+      writeAll(lockFd, String(process.pid) + '\n');
       fs.fsyncSync(lockFd);
     } catch (error) {
       fs.closeSync(lockFd);
@@ -161,7 +189,13 @@ class EvidenceLedger {
 
     try {
       const verified = this.verifyDetailed();
-      if (!verified.valid) throw new Error(`Evidence ledger integrity failure: ${verified.error}`);
+      if (!verified.valid) {
+        if (verified.error.includes('incomplete trailing record')) {
+          const quarantine = this.quarantineIncompleteTail();
+          throw new Error(`Evidence ledger incomplete tail preserved at ${quarantine.reference || 'unavailable'}; refusing append`);
+        }
+        throw new Error(`Evidence ledger integrity failure: ${verified.error}`);
+      }
       const previousHash = verified.count === 0 ? GENESIS_HASH : verified.head_hash;
       const candidate = {
         sequence: verified.count + 1,
@@ -175,8 +209,7 @@ class EvidenceLedger {
       if (Buffer.byteLength(line, 'utf8') > MAX_EVENT_BYTES) throw new Error('Evidence record exceeds maximum size');
       const fd = safeOpenLedger(this.filePath);
       try {
-        const written = fs.writeSync(fd, line, null, 'utf8');
-        if (written !== Buffer.byteLength(line, 'utf8')) throw new Error('Incomplete evidence ledger write');
+        writeAll(fd, line);
         fs.fsyncSync(fd);
       } finally {
         fs.closeSync(fd);

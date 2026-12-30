@@ -1,22 +1,23 @@
-[![Quart App CI](https://github.com/AppelJr/Git-Sovereign/actions/workflows/Quart.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/Quart.yml) [![Python CI](https://github.com/AppelJr/Git-Sovereign/actions/workflows/python-ci.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/python-ci.yml) [![CI](https://github.com/AppelJr/Git-Sovereign/actions/workflows/ci.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/ci.yml) [![Repository Watchdog](https://github.com/AppelJr/Git-Sovereign/actions/workflows/repository-watchdog.yml/badge.svg)](https://github.com/AppelJr/Git-Sovereign/actions/workflows/repository-watchdog.yml)
+[![Quart App CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/Quart.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/Quart.yml) [![Python CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/python-ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/python-ci.yml) [![CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/ci.yml) [![Repository Watchdog](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/repository-watchdog.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/repository-watchdog.yml)
 # Git-Sovereign
 
-Governed repository-operation adapter for the Parallel-12 sovereign stack.
+Target governed repository-operation adapter for the Parallel-12 sovereign stack. The existing Node adapter exposes only read-only Git status, log, and branch-list operations. A live serving endpoint and production trust binding remain unverified.
 
 Git-Sovereign is **not** an authorization authority. It never decides who may act. It executes narrow, pre-authorized Git operations and returns structured evidence. All authority flows through the chain above it. All proof flows through the chain below it.
 
-## The Stack
+## Target Stack (Integration Contract — Not a Live Call Path)
 
 ```
 Genesis ──────── emits immutable TaskEnvelopes
    │
-GateOne ──────── verifies requester + capability
+Risk Engine ──── optional risk/owner-approval evidence assessment; no grant
    │
-Sovereignty-AI-Gate ─ issues task-bound authorization decision
+GateOne ──────── verifies task, requester, capability, policy, receipt
+   │               issues the sole final task-bound authorization
    │
-Risk Engine ──── evaluates operation scope + runtime conditions
+SIA ──────────── validates GateOne receipt; downstream enforcement only
    │
-Git-Sovereign ── receives narrow operation request + verified
+GitSovereign ── receives narrow operation request + verified
    │               authorization receipt + evidence references
    │               returns structured result + commit/tree identifiers
    │
@@ -24,19 +25,19 @@ SCAR ─────────── records request, decision, repository ide
                    result, and evidence references
 ```
 
-## Required Call Path
+## Required Call Path (Integration In Progress)
 
 1. **Genesis** supplies an immutable task envelope and target repository identity.
-2. **GateOne** verifies the authenticated requester and capability.
-3. **Sovereignty-AI-Gate** issues the task-bound authorization decision.
-4. **Risk Engine** evaluates operation scope and runtime conditions.
-5. **Git-Sovereign** receives a narrow operation request plus the verified authorization receipt and evidence references.
+2. **Risk Engine** may validate task risk and owner-approval evidence; it cannot grant authority or dispatch.
+3. **GateOne** verifies the authenticated requester, Genesis v3 BLAKE3-512 envelope, target, capability, policy, approval, expiry, and replay binding, then issues the sole final authorization receipt.
+4. **Sovereignty-AI-Gate** consumes and validates the GateOne receipt and enforces downstream policy/capability scope; it cannot mint or widen authorization.
+5. **GitSovereign** receives the exact Genesis v3 envelope/payload and verified GateOne receipt for the narrow repository operation.
 6. **Git-Sovereign** returns a structured result and commit/tree identifiers.
 7. **SCAR** records the request, decision, repository identity, result, and evidence.
 
-The model router must never invoke Git-Sovereign directly. Every call enters through Genesis.
+The model router must never invoke Git-Sovereign directly. Every call enters through Genesis, risk/owner-evidence assessment where required, GateOne authorization, downstream receipt validation, and the read-only adapter.
 
-## Default Deny
+## Default-Deny Contract
 
 - Read-only inspection is the default capability.
 - Branch creation requires an explicit repository-scoped capability.
@@ -71,20 +72,38 @@ Git-Sovereign/
 
 ## Implementation Status
 
-**PARTIALLY IMPLEMENTED — Git operations remain BLOCKED.**
+**READ-ONLY ADAPTER IMPLEMENTED — PRODUCTION BINDING NOT YET VERIFIED.**
 
-The append-only evidence ledger is executable and now uses BLAKE3-512 with a pinned noble-hashes source commit and known-vector tests. It verifies canonical serialization, sequence, previous-hash linkage, tamper detection, lock handling, and private file permissions.
+The append-only evidence ledger is executable and uses BLAKE3-512 with a pinned noble-hashes source commit and known-vector tests. It verifies canonical serialization, sequence, previous-hash linkage, tamper detection, lock handling, and private file permissions.
 
-The Git operation adapter API is still absent. No repository operation is claimed live, and the BLAKE3 ledger is not a signature, Merkle proof, remote anchor, or authorization authority. The adapter remains BLOCKED until a real GateOne receipt verifier, operation-specific capabilities, path allowlists, and end-to-end tests exist.
+`backend/git-operation-adapter.js` now implements a narrow read-only Git surface (`status`, `log`, `branch_list`) using `execFile` with fixed argument construction and no shell. Every call requires:
+- the existing GateOne CLI verifier, validating the Genesis v3 envelope, exact task payload, raw BLAKE3-512 digest, ML-DSA-87 signature, `git-sovereign` audience, capability, scopes, expiry, and replay state;
+- independently verified key metadata with `key_class: "machine"`;
+- a durable signed SCAR recorder that returns a BLAKE3-512 event hash and signature and verifies its chain.
 
-A contract that pretends to be implemented is worse than one that admits the source is missing. BLOCKED forces the restore before anyone routes through it.
+The adapter records request and result evidence around each operation. Write, push, merge, delete, force-update, and deployment operations are not exposed.
+
+The GitSovereign BLAKE3 evidence ledger is an integrity hash chain only; it is not a signature, Merkle proof, remote anchor, or authorization authority. The new adapter has unit coverage, but production remains **BLOCKED** until the real GateOne verifier, machine-key metadata provider, signed SCAR recorder, and repository allowlist are bound by the runtime and verified end to end. Tests using injected test doubles do not establish production binding.
+
+## GateOne verifier configuration
+
+The adapter's default verifier invokes the existing GateOne `scripts/verify_authorization_receipt.py` CLI with a bounded subprocess, no shell, and the `git-sovereign` audience. It does not implement a second ML-DSA verifier.
+
+Trusted local provisioning must configure:
+- `GATEONE_REPO_ROOT` — absolute path to the existing GateOne checkout.
+- `GATEONE_MLDSA87_PUBLIC_KEY_B64` — owner-authorized receipt verification key.
+- `GATEONE_TRUST_DB_PATH` — persistent GateOne replay/trust database.
+- `OQS_INSTALL_PATH` — liboqs installation path.
+- Optional `GATEONE_RECEIPT_VERIFIER_PATH`, `GATEONE_PYTHON`, and `GATEONE_VERIFY_TIMEOUT_SECONDS`.
+
+These values are process configuration and are never accepted from an operation request. Missing trust configuration denies execution. The adapter still requires separately provisioned machine-key metadata, a durable signed SCAR recorder, and a repository allowlist.
 
 ## Branches
 
 | Branch | Purpose |
 | --- | --- |
 | `main` | Contract + provenance + SCAR seed |
-| `integration/parallel-12` | Parallel-12 adapter contract definition |
+| `integration/lifecycle-contract-v1-20261222` | GateOne receipt and Genesis v3 runtime binding |
 | `agent/license-2.2.2-rollout` | Sovereignty License 2.2.2 staging |
 | `agent/sovereignty-pipe-integration` | Company pipe integration boundaries |
 
@@ -96,6 +115,6 @@ Sovereignty License 2.2.2 (draft candidate — see `LICENSES/SOVEREIGNTY-LICENSE
 
 - Ownership manifest: `provenance/ownership-manifest.json`
 - License integrity record: `provenance/license-integrity.json`
-- SCAR enrollment: `scar/enroll_merkle.jsonl`
+- SCAR enrollment seed: `scar/enroll_merkle.jsonl` (**UNSIGNED**; `signed: false`, `entry_hash: pending`)
 
-No credentials. No tokens. No silent uploads. Authority is explicit, evidence is append-only, and the default answer is no.
+No credentials. No tokens. No silent uploads. Design intent: authority is explicit, evidence is append-only, and the default answer is no. Runtime capabilities remain limited to the verified components above.

@@ -1,4 +1,4 @@
-name: CI — Sovereign Device Validation
+name: Sovereign Runtime Conformance
 
 on:
   workflow_dispatch:
@@ -6,82 +6,88 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: sovereign-runtime-conformance-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   conformance:
-    name: Sovereign Device Validation 
+    name: GitHub-hosted runtime conformance
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Fetch exact revision into named build branch
+      - name: Fetch exact repository revision
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash --noprofile --norc -e {0}
+        shell: bash
         run: |
-          set -Ee -u
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Eeuo pipefail
           [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
           git init .
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
           git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
-          git checkout -B "ci-${GITHUB_RUN_ID:-local}" FETCH_HEAD
+          git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
-          if git config --get-all http.extraheader >/dev/null 2>&1; then
-            git config --unset-all http.extraheader
-          fi
           git submodule update --init --depth 1 vendor/noble-hashes
-          git submodule foreach --recursive 'git switch -C "ci-${GITHUB_RUN_ID:-local}"'
           test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
-      - name: Build pinned noble-hashes BLAKE3 module
-        shell: bash --noprofile --norc -e {0}
+
+      - name: Build pinned BLAKE3 dependency
+        shell: bash
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
-          set -Ee -u
+          set -Eeuo pipefail
           bash scripts/build_noble_hashes.sh
+          test -f vendor/noble-hashes/blake3.js
+          node --check vendor/noble-hashes/blake3.js
 
-      - name: Diagnose runner and labels
-        shell: bash --noprofile --norc -e {0}
+      - name: Run Python governance tests
+        shell: bash
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
-          set -Ee -u
-          test "${GITHUB_ACTIONS:-}" = "true"
-          test -n "${GITHUB_SHA:-}"
-          echo "COMMIT=${GITHUB_SHA}"
-          echo "COMMIT_SHA_LENGTH=${#GITHUB_SHA}"
+          set -Eeuo pipefail
+          python3 --version
+          python3 -m unittest discover -s tests -p "test_*.py" -v
 
-      - name: Verify Python runtime
-        run: python3 --version
-
-      - name: Presence gate for sovereign contracts
-        shell: bash --noprofile --norc -e {0}
+      - name: Run Node provider and evidence-ledger tests
+        shell: bash
         run: |
           exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
-          set -Ee -u
-          test -f docs/PARALLEL12_ADAPTER_CONTRACT.md
-          test -f README.md
-          echo "SOVEREIGN_CONTRACTS=PRESENT"
-
-      - name: Verify BLAKE3-512 evidence ledger on sovereign runner
-        shell: bash --noprofile --norc -e {0}
-        run: |
-          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
-          set -Ee -u
+          set -Eeuo pipefail
           node --version
-          node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 20 || (major === 20 && minor < 19)) process.exit(1)'
-          node --test tests/evidence-ledger.test.js
+          node --check backend/evidence/ledger.js
+          node --check integration/sovereignty-pipes/providers/openai/adapter.js
+          node --test tests/evidence-ledger.test.js tests/openai-provider-lane.test.js
+
+      - name: Verify secret and policy-RNG guards
+        shell: bash
+        run: |
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Eeuo pipefail
+          bash tests/test_check_no_secrets.sh
+          bash scripts/check_no_secrets.sh
+          bash scripts/check_no_rng_in_policy.sh
+
+      - name: Verify SSDF control-gate structure
+        shell: bash
+        run: |
+          exec > >(tee -a "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log") 2>&1
+          set -Eeuo pipefail
+          python3 scripts/ssdf_control_gate.py
 
       - name: Always emit build log tail and job result
         if: always()
         shell: bash --noprofile --norc -e {0}
         run: |
           set -u
-          printf 'GITSOEVEREIGN_RUN_ID=%s\n' "${GITHUB_RUN_ID:-unknown}"
-          printf 'GITSOEVEREIGN_COMMIT=%s\n' "${GITHUB_SHA:-unknown}"
-          printf 'GITSOEVEREIGN_JOB_STATUS=%s\n' "${{ job.status }}"
+          printf 'GITSOEVEREIGN_RUN_ID=%s\\n' "${GITHUB_RUN_ID:-unknown}"
+          printf 'GITSOEVEREIGN_COMMIT=%s\\n' "${GITHUB_SHA:-unknown}"
+          printf 'GITSOEVEREIGN_JOB_STATUS=%s\\n' "${{ job.status }}"
           if [[ -f "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log" ]]; then
-            printf 'GITSOEVEREIGN_LOG_TAIL_BEGIN\n'
+            printf 'GITSOEVEREIGN_LOG_TAIL_BEGIN\\n'
             tail -n 120 "$RUNNER_TEMP/gitsovereign-${GITHUB_RUN_ID:-local}.log"
-            printf 'GITSOEVEREIGN_LOG_TAIL_END\n'
+            printf 'GITSOEVEREIGN_LOG_TAIL_END\\n'
           else
-            printf 'GITSOEVEREIGN_LOG_FILE=NOT_CREATED\n'
+            printf 'GITSOEVEREIGN_LOG_FILE=NOT_CREATED\\n'
           fi
