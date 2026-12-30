@@ -87,7 +87,7 @@ def evaluate(root: Path | str | None = None) -> tuple[dict, int]:
                     rf"(?ms)^  {event}:\s*\n(?P<body>(?:^    .*\n)+)", content
                 )
                 branches_match = (
-                    re.search(r"(?m)^\s*branches:\s*\\[(.*?)\\]\s*$", event_match.group("body"))
+                    re.search(r"(?m)^\s*branches:\s*\[(.*?)\]\s*$", event_match.group("body"))
                     if event_match else None
                 )
                 main_branch_present = bool(
