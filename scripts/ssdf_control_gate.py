@@ -84,16 +84,16 @@ def evaluate(root: Path | str | None = None) -> tuple[dict, int]:
         if relative == ".github/workflows/ssdf-enforcement.yml":
             for event in ("pull_request", "push"):
                 event_match = re.search(
-                    rf"(?ms)^  {event}:\\s*\\n(?P<body>(?:^    .*\\n)+)", content
+                    rf"(?ms)^  {event}:\s*\n(?P<body>(?:^    .*\n)+)", content
                 )
                 branches_match = (
-                    re.search(r"(?m)^\\s*branches:\\s*\\[(.*?)\\]\\s*$", event_match.group("body"))
+                    re.search(r"(?m)^\s*branches:\s*\\[(.*?)\\]\s*$", event_match.group("body"))
                     if event_match else None
                 )
                 main_branch_present = bool(
                     branches_match
                     and re.search(
-                        r"""(?:^|,)\\s*["']?main["']?\\s*(?:,|$)""",
+                        r"""(?:^|,)\s*["']?main["']?\s*(?:,|$)""",
                         branches_match.group(1),
                     )
                 )
