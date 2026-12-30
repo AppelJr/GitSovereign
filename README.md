@@ -118,3 +118,11 @@ Sovereignty License 2.2.2 (draft candidate — see `LICENSES/SOVEREIGNTY-LICENSE
 - SCAR enrollment seed: `scar/enroll_merkle.jsonl` (**UNSIGNED**; `signed: false`, `entry_hash: pending`)
 
 No credentials. No tokens. No silent uploads. Design intent: authority is explicit, evidence is append-only, and the default answer is no. Runtime capabilities remain limited to the verified components above.
+
+## Parallel-12 integration
+
+The [local integration contract](integration/sovereignty-pipes/README.md) mirrors the canonical [Genesis company-pipes manifest](https://github.com/AppelJr/Genesis/blob/main/integration/sovereignty-pipes/company-pipes.json). This repository participates as one node in a shared twelve-member dependency graph—not as one dedicated execution pipeline per repository or part of a fixed sixty-pipeline model. Only task-required participants are invoked.
+
+**Local role and current status:** GitSovereign provides governed repository operations and repository-integrity evidence. Its current Node adapter is read-only for status, log, and branch listing. PR #19 removes the offline OpenAI stub; it does not add a live OpenAI adapter.
+
+The registry is a contract, not runtime proof. Production activation remains fail-closed until task-bound authorization, credential isolation, egress policy, runtime tests, and recoverable SCAR evidence are verified.
