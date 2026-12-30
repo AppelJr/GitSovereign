@@ -2,7 +2,7 @@ name: SSDF Enforcement
 
 on:
   pull_request:
-    branches: ["main/**"]
+    branches: ["main", "main/**"]
   push:
     branches: ["main/**"]
   workflow_dispatch:
@@ -140,6 +140,12 @@ jobs:
 
           print("SSDF_CONTROL_RESULT=PASS")
           PY
+
+      - name: Run executable SSDF control gate
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 scripts/ssdf_control_gate.py
 
       - name: Install BLAKE3 runtime dependency
         shell: bash
