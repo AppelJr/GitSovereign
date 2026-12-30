@@ -118,3 +118,9 @@ Sovereignty License 2.2.2 (draft candidate — see `LICENSES/SOVEREIGNTY-LICENSE
 - SCAR enrollment seed: `scar/enroll_merkle.jsonl` (**UNSIGNED**; `signed: false`, `entry_hash: pending`)
 
 No credentials. No tokens. No silent uploads. Design intent: authority is explicit, evidence is append-only, and the default answer is no. Runtime capabilities remain limited to the verified components above.
+
+## SSDF enforcement status — 2026-12-29
+
+The policy-hash-boundary branch corrects the SSDF workflow so both `pull_request` and `push` include the exact `main` branch, and runs `scripts/ssdf_control_gate.py` against the checked-out repository. The control gate checks required artifacts, read-only permissions, guard wiring, and the main-branch trigger.
+
+The separate 42-task watchdog remains **BLOCKED** while any control is `UNPROVEN`, `BLOCKED`, or `NOT_RUN`. A structural gate PASS is not SSDF conformance. Earlier [PR #11](https://github.com/AppelJr/GitSovereign/pull/11) and [PR #10](https://github.com/AppelJr/GitSovereign/pull/10) logs show the blocked task states. Do not weaken or relabel them to obtain a green result. [PR #20](https://github.com/AppelJr/GitSovereign/pull/20) remains unmerged pending the newly triggered enforcement run and actual control evidence.
