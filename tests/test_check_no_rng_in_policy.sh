@@ -16,9 +16,9 @@ run_expect() {
   else
     actual=$?
   fi
-  printf '%s\\n' "$output"
+  printf '%s\n' "$output"
   if [[ "$actual" -ne "$expected" ]]; then
-    printf 'FAIL: expected exit %s, received %s\\n' "$expected" "$actual" >&2
+    printf 'FAIL: expected exit %s, received %s\n' "$expected" "$actual" >&2
     return 1
   fi
   RESULT_OUTPUT="$output"
@@ -29,7 +29,7 @@ make_fixture() {
   mkdir -p "$root/governance" "$root/backend/evidence" "$root/.github" "$root/integration/sovereignty-pipes/providers"
   for source_root in backend frontend integration scripts; do
     mkdir -p "$root/$source_root"
-    printf 'const safe = true;\\n' > "$root/$source_root/fixture.js"
+    printf 'const safe = true;\n' > "$root/$source_root/fixture.js"
   done
 }
 
@@ -46,8 +46,8 @@ run_expect 0 env GITSOVEREIGN_ROOT="$clean_root" bash "$SCANNER"
 [[ "$RESULT_OUTPUT" == *"RNG_SCAN_POLICY_ENGINE=EXTERNAL_NOT_SCANNED"* ]] || { echo "FAIL: external policy boundary missing" >&2; exit 1; }
 echo "PASS: clean policy/evidence/source scan"
 
-printf 'const value = Math.random();\\n' > "$clean_root/frontend/dashboard.js"
-printf '%s\\n' 'import random' > "$clean_root/governance/forbidden.py"
+printf 'const value = Math.random();\n' > "$clean_root/frontend/dashboard.js"
+printf '%s\n' 'import random' > "$clean_root/governance/forbidden.py"
 run_expect 4 env GIT_SOVEREIGN_SCAN_ROOT="$clean_root" bash "$SCANNER"
 [[ "$RESULT_OUTPUT" == *"status=DENY_WITH_RECOVERY"* ]] || { echo "FAIL: forbidden RNG was not denied" >&2; exit 1; }
 echo "PASS: non-cryptographic RNG is denied"
@@ -73,4 +73,4 @@ run_expect 3 env GITSOVEREIGN_ROOT="$empty_source" bash "$SCANNER"
 [[ "$RESULT_OUTPUT" == *"status=NOT_RUN"* ]] || { echo "FAIL: empty source root was not marked NOT_RUN" >&2; exit 1; }
 echo "PASS: empty source root fails closed"
 
-printf 'POLICY_RNG_SCANNER_TESTS=PASS combined_policy_evidence_source_and_fail_closed_cases\\n'
+printf 'POLICY_RNG_SCANNER_TESTS=PASS combined_policy_evidence_source_and_fail_closed_cases\n'
