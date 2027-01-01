@@ -1,0 +1,71 @@
+name: Sovereign Runtime Conformance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sovereign-runtime-conformance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  conformance:
+    name: GitHub-hosted runtime conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch exact repository revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          git submodule update --init --depth 1 vendor/noble-hashes
+          test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
+
+      - name: Build pinned BLAKE3 dependency
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/build_noble_hashes.sh
+          test -f vendor/noble-hashes/blake3.js
+          node --check vendor/noble-hashes/blake3.js
+
+      - name: Run Python governance tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 --version
+          python3 -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Run Node provider and evidence-ledger tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --version
+          node --check backend/evidence/ledger.js
+          node --check integration/sovereignty-pipes/providers/openai/adapter.js
+          node --test tests/evidence-ledger.test.js tests/openai-provider-lane.test.js
+
+      - name: Verify secret and policy-RNG guards
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash tests/test_check_no_secrets.sh
+          bash scripts/check_no_secrets.sh
+          bash scripts/check_no_rng_in_policy.sh
+
+      - name: Verify SSDF control-gate structure
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 scripts/ssdf_control_gate.py

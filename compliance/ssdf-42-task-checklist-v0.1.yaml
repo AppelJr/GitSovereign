@@ -1,0 +1,217 @@
+# SSDF 1.1 implementation checklist — Git-Sovereign policy v0.1.0-DRAFT
+# Status is implementation evidence, separate from mapping coverage.
+policy_version: "0.1.0-DRAFT"
+ssdf_version: "1.1"
+required_task_count: 42
+status_values: [PASS, FAIL, BLOCKED, NOT_RUN, STALE, UNPROVEN]
+tasks:
+  - task: PO.1.1
+    status: UNPROVEN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PO.1.2
+    status: UNPROVEN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PO.1.3
+    status: BLOCKED
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PO.2.1
+    status: UNPROVEN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PO.2.2
+    status: BLOCKED
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PO.2.3
+    status: BLOCKED
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PO.3.1
+    status: UNPROVEN
+    evidence: [".github/ssdf-policy.json"]
+    verified_by: null
+    verified_at: null
+  - task: PO.3.2
+    status: UNPROVEN
+    evidence: ["scripts/check_no_secrets.sh", "scripts/check_no_rng_in_policy.sh"]
+    verified_by: null
+    verified_at: null
+  - task: PO.3.3
+    status: UNPROVEN
+    evidence: ["scripts/ssdf_watchdog.py"]
+    verified_by: null
+    verified_at: null
+  - task: PO.4.1
+    status: UNPROVEN
+    evidence: [".github/ssdf-policy.json"]
+    verified_by: null
+    verified_at: null
+  - task: PO.4.2
+    status: UNPROVEN
+    evidence: ["scripts/ssdf_watchdog.py"]
+    verified_by: null
+    verified_at: null
+  - task: PO.5.1
+    status: UNPROVEN
+    evidence: [".github/workflows/ssdf-enforcement.yml"]
+    verified_by: null
+    verified_at: null
+  - task: PO.5.2
+    status: BLOCKED
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PS.1.1
+    status: UNPROVEN
+    evidence: [".github/workflows/ssdf-enforcement.yml", ".github/workflows/repository-watchdog.yml"]
+    verified_by: null
+    verified_at: null
+  - task: PS.2.1
+    status: UNPROVEN
+    evidence: ["scripts/ssdf_watchdog.py", "compliance/ssdf-sha-baseline-v0.1.json"]
+    verified_by: null
+    verified_at: null
+  - task: PS.3.1
+    status: NOT_RUN
+    evidence: ["provenance/license-integrity.json", "provenance/ownership-manifest.json"]
+    verified_by: null
+    verified_at: null
+  - task: PS.3.2
+    status: NOT_RUN
+    evidence: ["scar/enroll_merkle.jsonl"]
+    verified_by: null
+    verified_at: null
+  - task: PW.1.1
+    status: BLOCKED
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PW.1.2
+    status: UNPROVEN
+    evidence: ["docs/DEPLOYMENT.md", "docs/PARALLEL12_ADAPTER_CONTRACT.md", "docs/VOICE.md"]
+    verified_by: null
+    verified_at: null
+  - task: PW.1.3
+    status: UNPROVEN
+    evidence: ["backend/evidence/ledger.js"]
+    verified_by: null
+    verified_at: null
+  - task: PW.2.1
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PW.4.1
+    status: BLOCKED
+    evidence: ["provenance/ownership-manifest.json"]
+    verified_by: null
+    verified_at: null
+  - task: PW.4.2
+    status: UNPROVEN
+    evidence: ["backend/evidence/ledger.js", "scripts/ssdf_watchdog.py"]
+    verified_by: null
+    verified_at: null
+  - task: PW.4.4
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PW.5.1
+    status: UNPROVEN
+    evidence: ["scripts/ssdf_watchdog.py"]
+    verified_by: null
+    verified_at: null
+  - task: PW.6.1
+    status: UNPROVEN
+    evidence: [".github/workflows/ssdf-enforcement.yml"]
+    verified_by: null
+    verified_at: null
+  - task: PW.6.2
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PW.7.1
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PW.7.2
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PW.8.1
+    status: UNPROVEN
+    evidence: ["tests/evidence-ledger.test.js", "tests/test_ssdf_watchdog.py", "compliance/ssdf-test-plan-v0.1.md"]
+    verified_by: null
+    verified_at: null
+  - task: PW.8.2
+    status: UNPROVEN
+    evidence: ["compliance/ssdf-test-plan-v0.1.md", "tests/evidence-ledger.test.js", "tests/test_ssdf_watchdog.py"]
+    verified_by: null
+    verified_at: null
+  - task: PW.9.1
+    status: BLOCKED
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: PW.9.2
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: RV.1.1
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: RV.1.2
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: RV.1.3
+    status: BLOCKED
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: RV.2.1
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: RV.2.2
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: RV.3.1
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: RV.3.2
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: RV.3.3
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null
+  - task: RV.3.4
+    status: NOT_RUN
+    evidence: []
+    verified_by: null
+    verified_at: null

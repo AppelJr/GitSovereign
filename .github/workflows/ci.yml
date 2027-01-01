@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420, "fix/**", "scar/**", "feat/**"]
+  pull_request:
+    branches: [main, Claude, GPT/Codex, ara-hardened, copilot/main, Collaboration, duckAI, devassist420]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact commit (native git, no external action)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          [[ "${GITHUB_SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "INVALID_FULL_SHA" >&2; exit 1; }
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          git checkout -B "ci-${GITHUB_RUN_ID:-local}" FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          # Authorization is scoped to the fetch invocation via git -c; no persistent header is configured.
+          git submodule update --init vendor/noble-hashes
+          test "$(git -C vendor/noble-hashes rev-parse HEAD)" = "c8d739c12a1cde9b4431b3f3115a3fa2282479dc"
+
+      - name: Build pinned noble-hashes BLAKE3 module
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          bash scripts/build_noble_hashes.sh
+
+      - name: Compile and verify the Sovereign DMA descriptor ABI
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          cc --version
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -I hardware/include -fsyntax-only hardware/tests/descriptor_layout.c
+          echo "DMA_DESCRIPTOR_ABI_COMPILE=PASS"
+
+      - name: Verify incident SCAR ledger hash chain
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const { canonicalHash } = require('./backend/evidence/ledger.js');
+          const file = 'backend/evidence/evidence.log.blake3-512.jsonl';
+          const lines = fs.readFileSync(file, 'utf8').trimEnd().split('\n');
+          let previous = null;
+          let valid = true;
+          for (let index = 0; index < lines.length; index += 1) {
+            const event = JSON.parse(lines[index]);
+            const { event_hash: supplied, ...body } = event;
+            const calculated = canonicalHash(body);
+            const sequenceOk = event.sequence === index + 1;
+            const previousOk = event.previous_hash === previous;
+            const hashOk = supplied === calculated;
+            console.log(JSON.stringify({
+              sequence: event.sequence,
+              supplied_hash: supplied,
+              calculated_hash: calculated,
+              sequence_ok: sequenceOk,
+              previous_hash_ok: previousOk,
+              event_hash_ok: hashOk
+            }));
+            if (!sequenceOk || !previousOk || !hashOk) valid = false;
+            previous = supplied;
+          }
+          if (!valid) process.exit(1);
+          console.log('SCAR_LEDGER_VERIFY=PASS');
+          NODE
+
+      - name: Test secret scanner fail-closed behavior
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          bash tests/test_check_no_secrets.sh
+
+      - name: Enforce repository secret and policy-RNG guards
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          bash scripts/check_no_secrets.sh
+          bash scripts/check_no_rng_in_policy.sh
+
+      - name: Test policy-RNG scanner outcomes
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          bash tests/test_check_no_rng_in_policy.sh
+
+      - name: Verify Python
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          python3 --version
+          python3 -m pip install --upgrade pip
+
+      - name: Verify canonical provider ownership and authorization boundaries
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('integration/sovereignty-pipes/company-pipes.json', 'utf8'));
+          if (manifest.contract !== 'SOVEREIGNTY_COMPANY_PIPES/1.1') process.exit(1);
+          if (manifest.control_planes.authorization.component !== 'GateOne') process.exit(1);
+          if (manifest.control_planes.coordinator.component !== 'DevAssist420') process.exit(1);
+          if (manifest.control_planes.policy_enforcement.component !== 'Sovereignty-AI-Gate') process.exit(1);
+          if (manifest.control_planes.risk_assessment.component !== 'Sovereignty-Risk-Engine-Runtime-Assurance') process.exit(1);
+          if (!Array.isArray(manifest.provider_lanes) || manifest.provider_lanes.some(x => !x.id || !x.adapter_id)) process.exit(1);
+          console.log('PROVIDER_OWNERSHIP_AND_AUTHORITY_BOUNDARIES=PASS');
+          NODE
+
+      - name: Verify BLAKE3-512 evidence ledger and governed Git adapter
+        shell: bash --noprofile --norc -e {0}
+        run: |
+          set -Ee -u
+          node --check backend/evidence/ledger.js
+          node --check backend/git-operation-adapter.js
+          node --check backend/evidence/strict-json.js
+          node --check backend/dma/descriptor-gate.js
+          node --test tests/evidence-ledger.test.js tests/evidence-ledger-recovery.test.js tests/strict-json.test.js tests/dma-descriptor-gate.test.js tests/git-operation-adapter.test.js
