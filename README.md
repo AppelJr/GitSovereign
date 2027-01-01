@@ -1,11 +1,11 @@
 [![Quart App CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/Quart.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/Quart.yml) [![Python CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/python-ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/python-ci.yml) [![CI](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/ci.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/ci.yml) [![Repository Watchdog](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/repository-watchdog.yml/badge.svg)](https://github.com/Sovereignty-0ne/GitSovereign/actions/workflows/repository-watchdog.yml)
 # Git-Sovereign
 
-Target governed repository-operation adapter for the Parallel-12 sovereign stack. The existing Node adapter exposes only read-only Git status, log, and branch-list operations. A live serving endpoint and production trust binding remain unverified.
+Target governed repository-operation adapter for the Parallel-12 stack. The Node adapter implements read-only Git status, log, and branch-list operations. Execution requires the configured GateOne receipt verifier, machine-key metadata, durable signed SCAR recorder, and repository allowlist.
 
 Git-Sovereign is **not** an authorization authority. It never decides who may act. It executes narrow, pre-authorized Git operations and returns structured evidence. All authority flows through the chain above it. All proof flows through the chain below it.
 
-## Target Stack (Integration Contract — Not a Live Call Path)
+## Architecture
 
 ```
 Genesis ──────── emits immutable TaskEnvelopes
@@ -25,7 +25,7 @@ SCAR ─────────── records request, decision, repository ide
                    result, and evidence references
 ```
 
-## Required Call Path (Integration In Progress)
+## Execution Path
 
 1. **Genesis** supplies an immutable task envelope and target repository identity.
 2. **Risk Engine** may validate task risk and owner-approval evidence; it cannot grant authority or dispatch.
@@ -56,7 +56,7 @@ Git-Sovereign/
 │   └── CRYPTO_PROFILE.md              ← BLAKE3-512 ledger profile
 │   └── FIX_DEVICE_ID_FORMAT.md
 ├── integration/
-│   └── sovereignty-pipes/             ← ten-pipe shared integration contract
+│   └── sovereignty-pipes/             ← synchronized Parallel-12 registry
 │       ├── README.md
 │       └── company-pipes.json
 ├── provenance/
@@ -70,7 +70,7 @@ Git-Sovereign/
 └── GitSovereign-updated.zip
 ```
 
-## Implementation Status
+## Runtime Status
 
 **READ-ONLY ADAPTER IMPLEMENTED — PRODUCTION BINDING NOT YET VERIFIED.**
 
@@ -118,3 +118,40 @@ Sovereignty License 2.2.2 (draft candidate — see `LICENSES/SOVEREIGNTY-LICENSE
 - SCAR enrollment seed: `scar/enroll_merkle.jsonl` (**UNSIGNED**; `signed: false`, `entry_hash: pending`)
 
 No credentials. No tokens. No silent uploads. Design intent: authority is explicit, evidence is append-only, and the default answer is no. Runtime capabilities remain limited to the verified components above.
+
+## Parallel-12 integration
+
+The [local integration contract](integration/sovereignty-pipes/README.md) mirrors the canonical [Genesis company-pipes manifest](https://github.com/AppelJr/Genesis/blob/main/integration/sovereignty-pipes/company-pipes.json). This repository participates as one node in a shared twelve-member dependency graph—not as one dedicated execution pipeline per repository or part of a fixed sixty-pipeline model. Only task-required participants are invoked.
+
+**Local role and current status:** GitSovereign provides governed repository operations and repository-integrity evidence. Its current Node adapter is read-only for status, log, and branch listing. PR #19 removes the offline OpenAI stub; it does not add a live OpenAI adapter.
+
+The registry is a contract, not runtime proof. Production activation remains fail-closed until task-bound authorization, credential isolation, egress policy, runtime tests, and recoverable SCAR evidence are verified.
+
+## SCAR device-signature evidence — 2026-12-29
+
+**Correction: the owner-provided device event is signed and its Ed25519 signature was successfully verified. It must not be described as unsigned, awaiting signature, or signature-unverified.**
+
+Evidence supplied from the owner's iSH terminal:
+
+- Evidence reference: `device-scar-001` (event timestamp `2026-12-11T14:03:00Z`).
+- Signature: SSHSIG / Ed25519, namespace `scar`; detached signature file `event.json.sig`.
+- Verification: `ssh-keygen -Y verify` returned `Good "scar" signature for Derek` with key fingerprint `SHA256:SJnfIL40HIANkOq52twnHOpAkPMvfVTppFPN8hfDRq0` — **PASS**.
+- Event-byte digest: SHA-256 `5f871b11155e1c0f3240766b58960213644a63e1cdd99490f0ab5a86c5af8f25`; `sha256sum -c` returned `event.json: OK` — **PASS**.
+- Bundle integrity: `bundle.sha256` verification returned OK for `event.json`, `event.json.sig`, `allowed_signers`, and `verification.txt` — **PASS**.
+
+These results establish the signature and the listed SHA-256 file-integrity checks for the supplied device evidence. They do **not** establish other properties:
+
+| Property | Evidence status |
+|---|---|
+| Device event Ed25519 signature | **SIGNED / VERIFIED — PASS** |
+| Event and bundle SHA-256 integrity checks | **PASS** |
+| Provider token/billing measurement | **PENDING_MEASUREMENT** (event payload) |
+| Persistent SCAR ledger append/read-back | **NOT_ESTABLISHED** |
+| BLAKE3 event hash / chain finalization | **NOT_ESTABLISHED** |
+| Merkle inclusion proof | **NOT_ESTABLISHED** |
+| ML-DSA-87 signature on this SCAR event | **NOT_ESTABLISHED** |
+| ML-DSA-87 + Ed25519 dual-signature on this SCAR event | **NOT_ESTABLISHED** |
+
+Do not transfer the Ed25519 PASS to ledger persistence, BLAKE3, Merkle, ML-DSA-87, or ULPA accounting. Conversely, do not downgrade this verified Ed25519 signature to `UNSIGNED` because those separate controls remain open. GateOne task-authorization ML-DSA-87 evidence is a distinct artifact and is not proof of ML-DSA-87 signing of this SCAR event.
+
+Provenance note: this status records the owner's supplied terminal transcript; it is not a claim that this repository independently re-ran verification or that the event has been appended to a repository ledger. Preserve the original event bytes and signature unchanged.

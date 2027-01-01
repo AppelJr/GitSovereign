@@ -31,7 +31,7 @@ run_expect 3 env GITSOVEREIGN_ROOT="$missing_root" bash "$SCANNER"
 echo "PASS: missing scan paths are NOT_RUN"
 
 clean_root="$TMP_ROOT/clean"
-mkdir -p "$clean_root/governance" "$clean_root/backend/evidence" "$clean_root/.github" "$clean_root/integration/sovereignty-pipes/providers"
+mkdir -p "$clean_root/governance" "$clean_root/backend/evidence" "$clean_root/.github" "$clean_root/integration/sovereignty-pipes"
 run_expect 0 env GITSOVEREIGN_ROOT="$clean_root" bash "$SCANNER"
 [[ "$RESULT_OUTPUT" == *"status=PASS"* ]] || { echo "FAIL: clean scan did not report PASS" >&2; exit 1; }
 echo "PASS: clean policy/evidence scan"
